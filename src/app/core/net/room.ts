@@ -83,6 +83,8 @@ type PeerRuntime = {
   unreachable?: boolean;
   /** Their own info arrived; until then the name may only come from someone else's roster. */
   introduced?: boolean;
+  /** New to the room; chimes once their info tells whether they are in our channel. */
+  arriving?: boolean;
 };
 
 @Injectable({ providedIn: 'root' })
@@ -430,7 +432,7 @@ export class RoomService {
     const how = announced ? (announced.lost ? ' again' : ' (others had named them)') : '';
     log('peer', `${this.label(peerId)} connected${how}`);
     const settling = performance.now() - this.joinedAt <= JOIN_CUE_QUIET_MS;
-    if (!announced && !settling) this.audio.playCue('join');
+    this.runtimeFor(peerId).arriving = !announced && !settling;
     if (announced) this.forgetExpected(peerId);
     // Until their own info arrives, show what we knew instead of "connecting".
     this.patchPeer(
@@ -464,7 +466,7 @@ export class RoomService {
       this.channelState.update((state) => applyChannelMessage(state, { op: 'create', channel }));
     }
     const name = String(info.name ?? '').slice(0, 32) || null;
-    const patch: Partial<Peer> = {
+    const patch: Partial<Peer> & Pick<Peer, 'channel'> = {
       name,
       muted: Boolean(info.muted),
       channel: typeof info.channel === 'string' ? info.channel : LOBBY,
@@ -480,6 +482,9 @@ export class RoomService {
       if (volume !== undefined) patch.volume = volume;
     }
     this.patchPeer(peerId, patch);
+    if (firstInfo && runtime.arriving && this.inOwnChannel(patch.channel)) {
+      this.audio.playCue('join');
+    }
   }
 
   private attachStream(peerId: string, stream: MediaStream): void {
@@ -544,7 +549,8 @@ export class RoomService {
   }
 
   private removePeer(peerId: string, cue = true): void {
-    if (cue && this.peers().has(peerId)) this.audio.playCue('leave');
+    const peer = this.peers().get(peerId);
+    if (cue && peer && this.inOwnChannel(peer.channel)) this.audio.playCue('leave');
     this.runtime.get(peerId)?.playback?.dispose();
     this.runtime.delete(peerId);
     this.setSpeaking(peerId, false);
@@ -553,6 +559,11 @@ export class RoomService {
       next.delete(peerId);
       return next;
     });
+  }
+
+  /** Chimes are only for what happens in the channel we are in. */
+  private inOwnChannel(channel: string): boolean {
+    return resolveChannel(this.channelState(), channel) === this.channel();
   }
 
   private cueChannelMoves(
@@ -665,7 +676,9 @@ export class RoomService {
       }
       this.expected.set(kept);
       // Only now is it clear that a dropped peer is not coming back.
-      if (gone.some((peer) => peer.lost)) this.audio.playCue('leave');
+      if (gone.some((peer) => peer.lost && this.inOwnChannel(peer.channel))) {
+        this.audio.playCue('leave');
+      }
     }
     // A slow round would otherwise overlap the next one and write older samples over newer.
     if (this.pollingStats) return;
