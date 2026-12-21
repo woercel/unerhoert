@@ -97,6 +97,7 @@ export class RoomService {
   private rosterAction: MessageAction<RosterEntry[]> | null = null;
   private byeAction: MessageAction<string> | null = null;
   private setupAction: MessageAction<string> | null = null;
+  private kickAction: MessageAction<string> | null = null;
   /** When each peer last asked us to set up the recording. */
   private readonly setupAskedAt = new Map<string, number>();
   /** Peers that said goodbye; their connection closing is a real leave, not a drop. */
@@ -128,6 +129,8 @@ export class RoomService {
   private readonly selectedChannel = signal<string>(LOBBY);
   /** Someone in the room asks us to set up our recording; carries their name. */
   readonly setupRequests = new Subject<string>();
+  /** Someone removed us from the room; carries their name. */
+  readonly kicked = new Subject<string>();
 
   readonly channel = computed(() => resolveChannel(this.channelState(), this.selectedChannel()));
   readonly peerList = computed(() => [...this.peers().values()]);
@@ -249,6 +252,8 @@ export class RoomService {
       };
       this.setupAction = room.makeAction<string>('setup');
       this.setupAction.onMessage = (_, { peerId }) => this.receiveSetupRequest(peerId);
+      this.kickAction = room.makeAction<string>('kick');
+      this.kickAction.onMessage = (_, { peerId }) => this.receiveKick(peerId);
 
       room.onPeerJoin = (peerId) => this.welcome(peerId, stream);
       room.onPeerLeave = (peerId) => this.peerLeft(peerId);
@@ -331,6 +336,7 @@ export class RoomService {
     this.rosterAction = null;
     this.byeAction = null;
     this.setupAction = null;
+    this.kickAction = null;
     this.setupAskedAt.clear();
     this.departing.clear();
     this.volumeByName.clear();
@@ -389,6 +395,25 @@ export class RoomService {
     if (!name || (last !== undefined && now - last < SETUP_REQUEST_QUIET_MS)) return;
     this.setupAskedAt.set(peerId, now);
     this.setupRequests.next(name);
+  }
+
+  /**
+   * Asks a peer's app to leave the room. There is no host or server to enforce it: older versions
+   * just ignore it, and whoever has the invite link can come back.
+   */
+  kick(peerId: string): void {
+    if (!this.peers().has(peerId)) return;
+    log('peer', `removing ${this.label(peerId)} from the room`);
+    void this.kickAction?.send('', { target: peerId });
+  }
+
+  private receiveKick(peerId: string): void {
+    // Two people may remove us at the same time; we only leave once.
+    if (!this.kickAction) return;
+    this.kickAction = null;
+    log('room', `removed by ${this.label(peerId)}`);
+    this.kicked.next(this.peers().get(peerId)?.name ?? this.i18n.text('peer.anonymous'));
+    void this.leave();
   }
 
   analyserFor(peerId: string): AnalyserNode | null {

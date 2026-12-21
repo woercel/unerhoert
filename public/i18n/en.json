@@ -58,6 +58,14 @@
     "deleteMessage": "Everyone in it moves back to the lobby.",
     "deleteConfirm": "Delete"
   },
+  "kick": {
+    "action": "Remove from the room",
+    "title": "Remove {{name}} from the room?",
+    "message": "They can come back at any time with the invite link.",
+    "confirm": "Remove",
+    "kicked": "{{name}} removed you from the room.",
+    "dismiss": "OK"
+  },
   "dock": {
     "mute": "Mute ({{key}})",
     "unmute": "Unmute ({{key}})"

@@ -103,6 +103,18 @@ export class App {
         .subscribe(() => void setup.open()),
     );
 
+    // Whoever was removed may be away from the screen, so this stays until dismissed or rejoining.
+    let kickNotice: MatSnackBarRef<TextOnlySnackBar> | null = null;
+    this.room.kicked.subscribe((name) => {
+      kickNotice = this.snackBar.open(
+        this.i18n.text('kick.kicked', { name }),
+        this.i18n.text('kick.dismiss'),
+      );
+    });
+    effect(() => {
+      if (this.room.status() === 'joining') untracked(() => kickNotice?.dismiss());
+    });
+
     const document = inject(DOCUMENT);
     afterNextRender(() => {
       const splash = document.getElementById('splash');

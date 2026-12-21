@@ -8,7 +8,12 @@
 } @else if (away()) {
   <app-member-row [name]="name()" [muted]="peer().muted" [away]="true" />
 } @else {
-  <button class="trigger" [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()">
+  <button
+    class="trigger"
+    #trigger="matMenuTrigger"
+    [matMenuTriggerFor]="menu"
+    (click)="$event.stopPropagation()"
+  >
     <app-member-row
       [name]="name()"
       [muted]="peer().muted"
@@ -31,9 +36,13 @@
         </mat-slider>
         <span class="value">{{ peer().volume }} %</span>
       </div>
-      <button matButton class="ask-setup" (click)="requestSetup()">
+      <button matButton class="action" (click)="requestSetup()">
         <mat-icon>auto_fix_high</mat-icon>
         {{ 'setup.ask' | translate }}
+      </button>
+      <button matButton class="action kick" (click)="trigger.closeMenu(); kick()">
+        <mat-icon>person_remove</mat-icon>
+        {{ 'kick.action' | translate }}
       </button>
     </div>
   </mat-menu>

@@ -58,6 +58,14 @@
     "deleteMessage": "Alle darin landen wieder in der Lobby.",
     "deleteConfirm": "Löschen"
   },
+  "kick": {
+    "action": "Aus dem Raum entfernen",
+    "title": "{{name}} aus dem Raum entfernen?",
+    "message": "Mit dem Einladungslink kann die Person jederzeit wieder beitreten.",
+    "confirm": "Entfernen",
+    "kicked": "{{name}} hat dich aus dem Raum entfernt.",
+    "dismiss": "OK"
+  },
   "dock": {
     "mute": "Stumm schalten ({{key}})",
     "unmute": "Stumm aus ({{key}})"
