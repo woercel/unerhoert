@@ -1,4 +1,4 @@
-import { inviteHash, parseInvite, randomId } from './invite';
+import { inviteHash, parseInvite, randomId, sameRoom } from './invite';
 
 describe('invite', () => {
   it('round-trips through a single URL-safe token', () => {
@@ -12,6 +12,14 @@ describe('invite', () => {
   it('keeps the test tone flag next to the token', () => {
     const invite = { room: 'r', password: 'p', via: 'nostr' as const };
     expect(parseInvite(`#${inviteHash(invite)}&tone`)).toEqual({ ...invite, testTone: true });
+  });
+
+  it('tells a room without a password from a link without one', () => {
+    const invite = { room: 'r', password: '', via: 'nostr' as const };
+    expect(parseInvite(`#${inviteHash(invite)}`).password).toBe('');
+    expect(parseInvite('#r=r').password).toBeUndefined();
+    expect(sameRoom(parseInvite('#r=r'), invite)).toBe(true);
+    expect(sameRoom(parseInvite('#r=r&p=x'), invite)).toBe(false);
   });
 
   it('still reads links in the old r/p/v format', () => {

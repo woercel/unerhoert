@@ -1,6 +1,6 @@
 <app-logo [animated]="joining()" />
 
-<h1>{{ (invited ? 'lobby.invitedTitle' : 'lobby.title') | translate }}</h1>
+<h1>{{ (invited() ? 'lobby.invitedTitle' : 'lobby.title') | translate }}</h1>
 <app-direct-links />
 <p class="subtitle">{{ 'lobby.subtitle' | translate }}</p>
 
@@ -23,7 +23,7 @@
   @if (joining()) {
     <mat-spinner diameter="18" />
   }
-  <span>{{ (invited ? 'lobby.join' : 'lobby.open') | translate }}</span>
+  <span>{{ (invited() ? 'lobby.join' : 'lobby.open') | translate }}</span>
 </button>
 
 @if (error(); as error) {

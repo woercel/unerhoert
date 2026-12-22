@@ -2,6 +2,8 @@ export type Rendezvous = 'nostr' | 'torrent' | 'mqtt';
 
 export const RENDEZVOUS: readonly Rendezvous[] = ['nostr', 'torrent', 'mqtt'];
 
+export const DEFAULT_RENDEZVOUS: Rendezvous = 'nostr';
+
 export type Invite = { room: string; password: string; via: Rendezvous };
 
 export type ParsedInvite = Partial<Invite> & { testTone: boolean };
@@ -36,7 +38,8 @@ function readToken(token: string): Partial<Invite> {
     const [room, password, via] = JSON.parse(fromBase64Url(token)) as unknown[];
     return {
       room: typeof room === 'string' && room ? room : undefined,
-      password: typeof password === 'string' && password ? password : undefined,
+      // Empty means a room without a password, which is not the same as a link without one.
+      password: typeof password === 'string' ? password : undefined,
       via: typeof via === 'number' ? RENDEZVOUS[via] : undefined,
     };
   } catch {
@@ -49,7 +52,7 @@ function readLegacy(params: URLSearchParams): Partial<Invite> {
   const via = params.get('v');
   return {
     room: params.get('r') || undefined,
-    password: params.get('p') || undefined,
+    password: params.get('p') ?? undefined,
     via: RENDEZVOUS.includes(via as Rendezvous) ? (via as Rendezvous) : undefined,
   };
 }
@@ -64,6 +67,15 @@ export function parseInvite(hash: string): ParsedInvite {
     via: invite.via,
     testTone: params.has('tone'),
   };
+}
+
+/** Whether a link points at this room; what the link leaves out counts as the default. */
+export function sameRoom(link: Partial<Invite>, invite: Invite): boolean {
+  return (
+    link.room === invite.room &&
+    (link.password ?? '') === invite.password &&
+    (link.via ?? DEFAULT_RENDEZVOUS) === invite.via
+  );
 }
 
 export function inviteHash(invite: Invite): string {

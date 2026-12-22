@@ -19,7 +19,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AudioEngine } from './core/audio/audio-engine';
 import { MuteHotkey } from './core/hotkey/mute-hotkey';
 import { I18n } from './core/i18n/language';
-import { inviteHash } from './core/invite';
+import { inviteHash, parseInvite, sameRoom } from './core/invite';
 import { RoomService } from './core/net/room';
 import { Theme } from './core/theme';
 import { Call } from './ui/call/call';
@@ -78,6 +78,7 @@ export class App {
     this.passOnSetupRequests();
     this.tellWhenRemoved();
     this.tellWhenMicrophoneSwapped();
+    this.followPastedLinks();
     this.fadeOutSplash();
   }
 
@@ -134,6 +135,31 @@ export class App {
     inject(AudioEngine).inputSwapped.subscribe((change) =>
       this.feedback.tell(`devices.${change}`, undefined, 6000),
     );
+  }
+
+  /** Another room's link pasted into the address bar during a call; the lobby has its own way. */
+  private followPastedLinks(): void {
+    let asking = false;
+    inject(DOCUMENT).defaultView?.addEventListener('hashchange', async ({ oldURL }) => {
+      const current = this.room.invite();
+      if (asking || this.room.status() !== 'joined' || !current) return;
+      const link = parseInvite(location.hash);
+      let moving = false;
+      if (link.room && !sameRoom(link, current)) {
+        const question = {
+          title: 'switchRoom.title',
+          message: 'switchRoom.message',
+          confirm: 'switchRoom.confirm',
+        };
+        asking = true;
+        moving = await this.feedback.confirm(question, { name: link.room });
+        asking = false;
+      }
+      if (this.room.status() !== 'joined') return;
+      // The lobby then opens with the pasted link; staying, the address shows our room again.
+      if (moving) await this.room.leave();
+      else history.replaceState(null, '', oldURL);
+    });
   }
 
   private fadeOutSplash(): void {

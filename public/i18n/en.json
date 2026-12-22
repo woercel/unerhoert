@@ -68,6 +68,11 @@
     "kicked": "{{name}} removed you from the room.",
     "dismiss": "OK"
   },
+  "switchRoom": {
+    "title": "Switch to “{{name}}”?",
+    "message": "You will leave the room you are in.",
+    "confirm": "Switch"
+  },
   "dock": {
     "mute": "Mute ({{key}})",
     "unmute": "Unmute ({{key}})"

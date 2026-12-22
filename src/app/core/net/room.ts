@@ -3,6 +3,7 @@ import type { Room } from '@trystero-p2p/nostr';
 import { Subject } from 'rxjs';
 import { AudioEngine, Playback } from '../audio/audio-engine';
 import {
+  Channel,
   ChannelMessage,
   ChannelState,
   EMPTY_CHANNEL_STATE,
@@ -16,7 +17,7 @@ import { ChannelPresence, channelCue, presenceIn } from '../channels/channel-cue
 import { log, shortId } from '../diagnostics/log';
 import { I18n } from '../i18n/language';
 import { Invite, Rendezvous, randomId } from '../invite';
-import { forgetRoom, rememberRoom } from '../last-room';
+import { Resume, forgetRoom, rememberRoom } from '../last-room';
 import { loadChunk } from '../load-chunk';
 import { Settings } from '../settings';
 import { AudioRouter, Routing } from './audio-router';
@@ -96,6 +97,8 @@ export class RoomService {
   private readonly statsPoller = new StatsPoller();
   /** Two people may remove us at the same time; we only leave once. */
   private removed = false;
+  /** On our way out; changes from then on must not bring the forgotten room back. */
+  private leaving = false;
   /** When each peer last asked us to set up the recording. */
   private readonly setupAskedAt = new Map<string, number>();
   /** Peers that said goodbye; their connection closing is a real leave, not a drop. */
@@ -176,8 +179,12 @@ export class RoomService {
       })
       .join('|');
   });
+  /** The channel we are in, null in the lobby. */
+  private readonly ownChannel = computed<Channel | null>(
+    () => this.channelState().channels.find((c) => c.id === this.channel()) ?? null,
+  );
   private readonly ownInfo = computed<PeerInfo>(() => {
-    const channel = this.channelState().channels.find((c) => c.id === this.channel());
+    const channel = this.ownChannel();
     const name = this.settings.name().trim();
     return {
       name: name || this.i18n.text('peer.anonymous'),
@@ -209,6 +216,12 @@ export class RoomService {
       untracked(() => this.cueChannelMoves(joined, own, state, peers));
     });
 
+    effect(() => {
+      const invite = this.invite();
+      const resume = { muted: this.audio.muted(), channel: this.ownChannel() };
+      if (this.status() === 'joined' && invite && !this.leaving) rememberRoom(invite, resume);
+    });
+
     const window = inject(DOCUMENT).defaultView;
     window?.addEventListener('pagehide', () => {
       const room = this.room;
@@ -224,8 +237,16 @@ export class RoomService {
     });
   }
 
-  async join(invite: Invite, testTone: boolean): Promise<void> {
+  /** With `resume` we come back the way we were before a reload, before anyone can hear us. */
+  async join(invite: Invite, testTone: boolean, resume: Resume | null = null): Promise<void> {
     this.status.set('joining');
+    this.leaving = false;
+    if (resume) this.audio.muted.set(resume.muted);
+    if (resume?.channel) {
+      // Waiting for the others to tell us about it would leave us talking in the lobby until then.
+      this.applyChannel({ op: 'create', channel: resume.channel });
+      this.selectedChannel.set(resume.channel.id);
+    }
     log('room', `joining via ${invite.via}${testTone ? ' with test tone' : ''}`);
     void this.checkClock();
     void this.checkDirect();
@@ -266,7 +287,6 @@ export class RoomService {
       this.status.set('joined');
       this.joinedAt = performance.now();
       this.audio.playCue('join');
-      rememberRoom(invite);
       log('room', 'joined, looking for others');
     } catch (error) {
       log('room', `joining failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -277,6 +297,7 @@ export class RoomService {
 
   async leave(): Promise<void> {
     log('room', 'leaving');
+    this.leaving = true;
     forgetRoom();
     this.audio.playCue('leave');
     await this.sayGoodbye();

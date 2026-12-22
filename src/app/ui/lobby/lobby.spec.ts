@@ -8,6 +8,7 @@ import { Lobby } from './lobby';
 describe('Lobby', () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     const hash = inviteHash({ room: 'testroom', password: 'secret', via: 'mqtt' });
     history.replaceState(null, '', `/#${hash}`);
   });
@@ -36,6 +37,30 @@ describe('Lobby', () => {
     expect(join?.disabled).toBe(true);
   });
 
+  it('leaves the password empty for a room without one', async () => {
+    const hash = inviteHash({ room: 'openroom', password: '', via: 'nostr' });
+    history.replaceState(null, '', `/#${hash}`);
+    const fixture = TestBed.createComponent(Lobby);
+    await fixture.whenStable();
+    const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>(
+      'input[matInput]',
+    );
+    expect([...inputs].map((input) => input.value)).toEqual(['', 'openroom', '']);
+  });
+
+  it('follows a link pasted into the open tab', async () => {
+    const fixture = TestBed.createComponent(Lobby);
+    await fixture.whenStable();
+    const hash = inviteHash({ room: 'pasted', password: 'p', via: 'nostr' });
+    history.replaceState(null, '', `/#${hash}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await fixture.whenStable();
+    const inputs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>(
+      'input[matInput]',
+    );
+    expect([...inputs].map((input) => input.value)).toEqual(['', 'pasted', 'p']);
+  });
+
   describe('after a reload', () => {
     const invite = { room: 'testroom', password: 'secret', via: 'mqtt' } as const;
     let join: ReturnType<typeof vi.fn>;
@@ -47,15 +72,26 @@ describe('Lobby', () => {
       });
     });
 
-    it('rejoins the room it was in', async () => {
-      rememberRoom(invite);
+    const resume = { muted: true, channel: { id: 'g1', number: 1, createdAt: 5 } };
+
+    it('rejoins the room it was in, muted and in the same channel', async () => {
+      rememberRoom(invite, resume);
       const fixture = TestBed.createComponent(Lobby);
       await fixture.whenStable();
-      expect(join).toHaveBeenCalledWith(invite, false);
+      expect(join).toHaveBeenCalledWith(invite, false, resume);
+    });
+
+    it('stays with the test tone', async () => {
+      history.replaceState(null, '', `/#${inviteHash(invite)}&tone=1`);
+      rememberRoom(invite, resume);
+      const fixture = TestBed.createComponent(Lobby);
+      await fixture.whenStable();
+      expect(join).toHaveBeenCalledWith(invite, true, resume);
+      await vi.waitFor(() => expect(location.hash).toBe(`#${inviteHash(invite)}&tone=1`));
     });
 
     it('waits for a click when the link points elsewhere', async () => {
-      rememberRoom({ ...invite, room: 'otherroom' });
+      rememberRoom({ ...invite, room: 'otherroom' }, resume);
       const fixture = TestBed.createComponent(Lobby);
       await fixture.whenStable();
       expect(join).not.toHaveBeenCalled();

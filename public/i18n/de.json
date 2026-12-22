@@ -68,6 +68,11 @@
     "kicked": "{{name}} hat dich aus dem Raum entfernt.",
     "dismiss": "OK"
   },
+  "switchRoom": {
+    "title": "Zu „{{name}}“ wechseln?",
+    "message": "Du verlässt dafür den Raum, in dem du gerade bist.",
+    "confirm": "Wechseln"
+  },
   "dock": {
     "mute": "Stumm schalten ({{key}})",
     "unmute": "Stumm aus ({{key}})"

@@ -1,23 +1,38 @@
-import { forgetRoom, isLastRoom, rememberRoom } from './last-room';
+import { forgetRoom, lastRoom, rememberRoom } from './last-room';
 
 describe('last room', () => {
   const invite = { room: 'testroom', password: 'secret', via: 'mqtt' } as const;
+  const inLobby = { muted: false, channel: null };
 
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   it('recognises the remembered room until it is forgotten', () => {
-    expect(isLastRoom(invite)).toBe(false);
-    rememberRoom(invite);
-    expect(isLastRoom(invite)).toBe(true);
+    expect(lastRoom(invite)).toBeNull();
+    rememberRoom(invite, inLobby);
+    expect(lastRoom(invite)).toEqual(inLobby);
     forgetRoom();
-    expect(isLastRoom(invite)).toBe(false);
+    expect(lastRoom(invite)).toBeNull();
+  });
+
+  it('brings back the mute state and the channel', () => {
+    const resume = { muted: true, channel: { id: 'g1', number: 2, createdAt: 5 } };
+    rememberRoom(invite, resume);
+    expect(lastRoom(invite)).toEqual(resume);
+  });
+
+  it('is kept for this tab only', () => {
+    rememberRoom(invite, inLobby);
+    expect(localStorage.length).toBe(0);
   });
 
   it('needs room, password and rendezvous to match', () => {
-    rememberRoom(invite);
-    expect(isLastRoom({ ...invite, room: 'other' })).toBe(false);
-    expect(isLastRoom({ ...invite, password: 'other' })).toBe(false);
-    expect(isLastRoom({ ...invite, via: 'nostr' })).toBe(false);
-    expect(isLastRoom({})).toBe(false);
+    rememberRoom(invite, inLobby);
+    expect(lastRoom({ ...invite, room: 'other' })).toBeNull();
+    expect(lastRoom({ ...invite, password: 'other' })).toBeNull();
+    expect(lastRoom({ ...invite, via: 'nostr' })).toBeNull();
+    expect(lastRoom({})).toBeNull();
   });
 });

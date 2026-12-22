@@ -1,9 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
+  DestroyRef,
   afterNextRender,
   computed,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -16,8 +19,16 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
 import { microphoneErrorKey } from '../../core/audio/microphone-error';
-import { RENDEZVOUS, Rendezvous, inviteHash, parseInvite, randomId } from '../../core/invite';
-import { isLastRoom } from '../../core/last-room';
+import {
+  DEFAULT_RENDEZVOUS,
+  ParsedInvite,
+  RENDEZVOUS,
+  Rendezvous,
+  inviteHash,
+  parseInvite,
+  randomId,
+} from '../../core/invite';
+import { lastRoom } from '../../core/last-room';
 import { ChunkLoadError } from '../../core/load-chunk';
 import { RoomService } from '../../core/net/room';
 import { NAME_MAX_LENGTH } from '../../core/net/roster';
@@ -50,12 +61,12 @@ type JoinError = { key: string; params?: Record<string, string> };
 export class Lobby {
   protected readonly settings = inject(Settings);
   private readonly room = inject(RoomService);
-  private readonly parsed = parseInvite(location.hash);
+  private readonly link = signal(parseInvite(location.hash));
 
-  protected readonly invited = !!this.parsed.room;
-  protected readonly roomName = signal(this.parsed.room ?? randomId(10));
-  protected readonly password = signal(this.parsed.password ?? randomId(16));
-  protected readonly via = signal<Rendezvous>(this.parsed.via ?? 'nostr');
+  protected readonly invited = computed(() => !!this.link().room);
+  protected readonly roomName = linkedSignal(() => this.link().room ?? randomId(10));
+  protected readonly password = linkedSignal(() => passwordFor(this.link()));
+  protected readonly via = linkedSignal<Rendezvous>(() => this.link().via ?? DEFAULT_RENDEZVOUS);
   protected readonly joining = computed(() => this.room.status() === 'joining');
   protected readonly error = signal<JoinError | null>(null);
   protected readonly nameMaxLength = NAME_MAX_LENGTH;
@@ -64,7 +75,21 @@ export class Lobby {
 
   constructor() {
     // A reload inside a call lands here with the same link; go straight back in.
-    if (isLastRoom(this.parsed)) afterNextRender(() => void this.join());
+    if (lastRoom(this.link())) afterNextRender(() => void this.join());
+    this.followPastedLinks();
+  }
+
+  /** A link pasted into the address bar of an open tab only changes the hash, nothing reloads. */
+  private followPastedLinks(): void {
+    const window = inject(DOCUMENT).defaultView;
+    const follow = () => {
+      const link = parseInvite(location.hash);
+      if (!link.room || this.joining()) return;
+      this.link.set(link);
+      this.error.set(null);
+    };
+    window?.addEventListener('hashchange', follow);
+    inject(DestroyRef).onDestroy(() => window?.removeEventListener('hashchange', follow));
   }
 
   protected async join(): Promise<void> {
@@ -72,16 +97,22 @@ export class Lobby {
     // The setup holds the microphone until it is closed; the room needs it for itself.
     if (!room || this.joining() || this.setup.isOpen()) return;
     const invite = { room, password: this.password(), via: this.via() };
+    const { testTone } = this.link();
     this.error.set(null);
     try {
-      await this.room.join(invite, this.parsed.testTone);
+      await this.room.join(invite, testTone, lastRoom(invite));
       // Whoever joined has seen the setup hint here; it is not pushed on them later.
       this.settings.setupOffered.set(true);
-      history.replaceState(null, '', `#${inviteHash(invite)}`);
+      history.replaceState(null, '', `#${inviteHash(invite)}${testTone ? '&tone=1' : ''}`);
     } catch (error) {
       this.error.set(joinError(error));
     }
   }
+}
+
+/** A link to a room without a password must not get a made-up one: nobody else would have it. */
+function passwordFor(link: ParsedInvite): string {
+  return link.password ?? (link.room ? '' : randomId(16));
 }
 
 function joinError(error: unknown): JoinError {
