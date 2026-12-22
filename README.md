@@ -1,50 +1,124 @@
 # P2P Voice
 
-Voice chat that runs directly between browsers. Audio is sent peer to peer with Opus at up to
-510 kbit/s stereo; public Nostr relays, BitTorrent trackers or MQTT brokers are only used so peers
-can find each other.
+Voice chat that runs directly between browsers: no accounts, no installation, no voice server.
+You open a room, share the link and talk, in stereo with up to 510 kbit/s.
 
-Live: https://woercel.github.io/p2p-voice/
+**[Open the app](https://woercel.github.io/p2p-voice/)**
+
+## Getting started
+
+1. Open the app, enter your name and click **Open room**.
+2. Allow access to the microphone.
+3. Send the invite link to the others with **Copy link**. They only have to open it and join.
+
+On your first visit the lobby offers a short recording setup that adjusts the microphone for you.
+It is worth the minute.
 
 ## Features
 
-- Rooms via invite link (room name, password and connection method are encoded in one token in the URL hash)
-- Lobby plus channels that anyone can create and delete; audio only flows within a channel
-- Voice threshold (noise gate in an AudioWorklet), headphone mode without browser filters
-- Guided recording setup that measures the microphone and picks volume and threshold
-- Speaking indicator, per-person volume, connection stats, removing someone from the room
-- Notices when a VPN extension or a wrong clock gets in the way of connections, and a connection log
-  to copy or save for finding out why something did not work
-- Configurable mute key, German and English, light/dark/system theme
+**Sound**
+
+- Send quality from 64 to 510 kbit/s, 128 by default
+- Headphone mode without the browser's echo cancellation, noise suppression and automatic gain.
+  Turn it off when you use speakers, otherwise the others hear themselves.
+- Voice threshold: nothing below the level you choose is sent
+- Guided recording setup that measures background, typing and voice, then sets the microphone
+  volume and voice threshold. You can also ask others in the room to run it.
+- Master volume and a separate volume for each person
+
+**Rooms**
+
+- A lobby and any number of channels. You only hear the people in your own channel.
+- Everyone has the same rights: anyone can create and delete channels or remove someone from the
+  room. Whoever was removed can come back with the link.
+- A reload takes you back to the same room and channel, muted if you were muted before
+- Mute key of your choice (default <kbd>M</kbd>), which works while the tab has the focus
+
+**When something goes wrong**
+
+- Bitrate, latency, packet loss and connection type for each person
+- Notices when the microphone is lost, a VPN extension blocks connections or the clock is wrong
+- A connection log you can copy or save
+
+The app is available in English and German, with a light and a dark theme.
+
+## How it works
+
+The app itself is a static page. To find each other, browsers use public infrastructure through
+[Trystero](https://github.com/dmotz/trystero): Nostr relays by default, or BitTorrent trackers or
+MQTT brokers. Public STUN servers tell each browser its own address. After that, everyone in the
+room is connected to everyone else, and the audio takes the direct path.
+
+This has consequences worth knowing:
+
+- **The link is the key.** It contains the room name, password and connection method. Anyone who
+  has it can join. All of that is in the part after the `#`, which browsers do not send to the web
+  server.
+- **Audio is encrypted** between the browsers, as always with WebRTC. The connection details that
+  pass through the relays are encrypted with a key derived from the room and its password.
+- **The others can see your IP address**, because you are connected to them directly.
+- **Upload grows with the channel.** Each listener gets their own copy: at 128 kbit/s and four
+  listeners, that is about 0.5 Mbit/s.
+- **Some networks do not work.** There is no TURN server to fall back on when a firewall or
+  router prevents a direct connection.
+
+## Troubleshooting
+
+| Problem                                | What helps                                                                                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Others stay on “connecting…”           | Turn off VPN extensions in the browser and reload the page                                                      |
+| People who join later cannot reach you | Set your computer's clock to automatic                                                                          |
+| Nobody finds each other                | Check that everyone uses the same link, or open a new room with another connection method under **Choose room** |
+| The others hear themselves             | Whoever uses speakers turns off headphone mode                                                                  |
+| You are too quiet even at full volume  | Turn up the input level in the system settings or the headset's software, then run the recording setup again    |
+
+If none of this helps, the connection log in the settings shows what happened. It contains names
+and connection details, but no room links.
 
 ## Development
 
+You need Node.js 22.22.3+, 24.15+ or 26+. The app is built with Angular and Angular Material.
+
 ```bash
 npm install
-npm start          # http://localhost:4200
-npm run test:ci    # unit tests (Vitest)
-npm run build      # production build in dist/
+npm start
 ```
 
-Append `&tone=1` to an invite link to send a stereo test tone instead of the microphone.
+The app then runs at http://localhost:4200.
+
+| Command           | Purpose                             |
+| ----------------- | ----------------------------------- |
+| `npm start`       | Development server with live reload |
+| `npm test`        | Unit tests (Vitest) in watch mode   |
+| `npm run test:ci` | Unit tests, run once                |
+| `npm run build`   | Production build in `dist/`         |
+| `npm run format`  | Format the source with Prettier     |
+
+To try a call on your own, open the invite link in a second tab and append `&tone=1` before joining.
+That tab then sends a stereo test tone instead of the microphone.
+
+### Structure
+
+```
+src/app/core/
+  audio/          microphone, playback, levels, recording measurement, sounds
+  net/            room, peers, signalling, audio routing, WebRTC adjustments
+  channels/       channel state shared between peers
+  diagnostics/    connection log
+  hotkey/         mute key
+  i18n/           language selection
+src/app/ui/       components: lobby, call, settings, recording setup …
+public/worklets/  voice threshold as an AudioWorklet
+public/i18n/      translations
+```
 
 ### Translations
 
-Texts use [ngx-translate](https://ngx-translate.org/) with keys like `lobby.title`: the `translate`
-pipe in templates, `I18n.text()` in code. Translations live in `public/i18n/en.json` and `de.json`
-and are loaded over HTTP, so the language switches instantly, even during a call. A test fails if
-the two files differ in keys or placeholders.
+Texts are in `public/i18n/en.json` and `public/i18n/de.json`. Templates use the `translate` pipe
+from [ngx-translate](https://ngx-translate.org/), code uses `I18n.text()`. A test fails if the two
+files differ in keys or placeholders.
 
-## Structure
+### Deployment
 
-```
-src/app/core/        services and pure logic (audio, network, channels, diagnostics, hotkey, i18n, theme)
-src/app/ui/          components (lobby, call, channel card, peer tile, recording setup …)
-public/worklets/     noise gate AudioWorklet
-public/i18n/         English and German translations
-```
-
-## Deployment
-
-Every push to `main` runs tests and the build, then deploys to GitHub Pages
-(`.github/workflows/ci.yml`). Pull requests only run tests and the build.
+Every push to `main` runs the tests and the build, then deploys to GitHub Pages. Pull requests are
+tested and built but not deployed. See [`ci.yml`](.github/workflows/ci.yml).
