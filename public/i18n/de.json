@@ -140,6 +140,10 @@
     "micMissing": "Kein Mikrofon gefunden.",
     "failed": "Beitreten fehlgeschlagen: {{detail}}"
   },
+  "outdated": {
+    "message": "Dieser Teil der App ließ sich nicht laden. Wahrscheinlich gibt es eine neue Version, lade die Seite neu.",
+    "reload": "Neu laden"
+  },
   "setup": {
     "title": "Aufnahme einrichten",
     "intro": "In {{count}} kurzen Schritten misst die App dein Mikrofon und stellt Mikrofonlautstärke und Sprachschwelle passend ein.",

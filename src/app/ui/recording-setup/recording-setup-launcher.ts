@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { AudioEngine } from '../../core/audio/audio-engine';
 import { microphoneErrorKey } from '../../core/audio/microphone-error';
 import { parseInvite } from '../../core/invite';
+import { ChunkLoadError, loadChunk } from '../../core/load-chunk';
 import { RoomService } from '../../core/net/room';
 import { Feedback } from '../feedback';
 
@@ -27,7 +28,7 @@ export class RecordingSetupLauncher {
     this.isOpen.set(true);
     const ownEngine = this.room.status() === 'idle';
     try {
-      const { RecordingSetup } = await import('./recording-setup');
+      const { RecordingSetup } = await loadChunk(() => import('./recording-setup'));
       if (ownEngine) await this.audio.start(parseInvite(location.hash).testTone);
       const ref = this.dialog.open(RecordingSetup, {
         width: '480px',
@@ -36,6 +37,12 @@ export class RecordingSetupLauncher {
       });
       await firstValueFrom(ref.afterClosed());
     } catch (error) {
+      if (error instanceof ChunkLoadError) {
+        this.feedback.offer('outdated.message', 'outdated.reload', {
+          onAction: () => location.reload(),
+        });
+        return;
+      }
       this.feedback.tell(microphoneErrorKey(error) ?? 'devices.reopenFailed', undefined, 4000);
     } finally {
       if (ownEngine) await this.audio.stop();

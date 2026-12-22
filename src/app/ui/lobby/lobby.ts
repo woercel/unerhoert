@@ -18,6 +18,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { microphoneErrorKey } from '../../core/audio/microphone-error';
 import { RENDEZVOUS, Rendezvous, inviteHash, parseInvite, randomId } from '../../core/invite';
 import { isLastRoom } from '../../core/last-room';
+import { ChunkLoadError } from '../../core/load-chunk';
 import { RoomService } from '../../core/net/room';
 import { NAME_MAX_LENGTH } from '../../core/net/roster';
 import { Settings } from '../../core/settings';
@@ -86,6 +87,7 @@ export class Lobby {
 function joinError(error: unknown): JoinError {
   const key = microphoneErrorKey(error);
   if (key) return { key };
+  if (error instanceof ChunkLoadError) return { key: 'outdated.message' };
   const detail = error instanceof Error ? error.message : String(error);
   return { key: 'join.failed', params: { detail } };
 }

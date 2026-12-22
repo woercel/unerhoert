@@ -17,6 +17,7 @@ import { log, shortId } from '../diagnostics/log';
 import { I18n } from '../i18n/language';
 import { Invite, Rendezvous, randomId } from '../invite';
 import { forgetRoom, rememberRoom } from '../last-room';
+import { loadChunk } from '../load-chunk';
 import { Settings } from '../settings';
 import { AudioRouter, Routing } from './audio-router';
 import { measureClockOffset } from './clock';
@@ -230,7 +231,7 @@ export class RoomService {
     void this.checkDirect();
     try {
       const stream = await this.audio.start(testTone);
-      const { joinRoom, selfId } = await STRATEGIES[invite.via]();
+      const { joinRoom, selfId } = await loadChunk(STRATEGIES[invite.via]);
       log('room', `own peer id ${shortId(selfId)}`);
       const room = joinRoom({ appId: APP_ID, password: invite.password }, invite.room, {
         onJoinError: ({ peerId, error }) => {

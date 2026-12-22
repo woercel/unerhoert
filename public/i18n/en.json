@@ -140,6 +140,10 @@
     "micMissing": "No microphone found.",
     "failed": "Could not join: {{detail}}"
   },
+  "outdated": {
+    "message": "This part of the app could not be loaded. There is probably a new version, please reload the page.",
+    "reload": "Reload"
+  },
   "setup": {
     "title": "Set up recording",
     "intro": "In {{count}} short steps the app measures your microphone and sets the microphone volume and voice threshold to match.",
