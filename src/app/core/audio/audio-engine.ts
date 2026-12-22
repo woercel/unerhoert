@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Subject } from 'rxjs';
 import { Settings } from '../settings';
 import { Cue, playCue } from './cues';
 import { MIC_VOLUME_MAX, OUTPUT_VOLUME_MAX, dbToLinear, percentToGain } from './levels';
@@ -10,6 +11,9 @@ export type Playback = {
   dispose(): void;
 };
 
+/** A microphone together with the settings it was opened with. */
+type OpenInput = { stream: MediaStream; microphoneId: string; headphoneMode: boolean };
+
 const HIDDEN_DEVICE_IDS = ['', 'default', 'communications'];
 const RESUME_WAIT_MS = 500;
 
@@ -18,6 +22,9 @@ const isMissingDevice = (error: unknown): boolean => {
   const name = (error as { name?: unknown } | null)?.name;
   return name === 'OverconstrainedError' || name === 'NotFoundError';
 };
+
+const stopTracks = (stream: MediaStream | null | undefined): void =>
+  stream?.getTracks().forEach((track) => track.stop());
 
 @Injectable({ providedIn: 'root' })
 export class AudioEngine {
@@ -28,7 +35,12 @@ export class AudioEngine {
   private inputGain: GainNode | null = null;
   private outputGain: GainNode | null = null;
   private input: MediaStreamAudioSourceNode | null = null;
-  private rawStream: MediaStream | null = null;
+  private splitter: ChannelSplitterNode | null = null;
+  private opened: OpenInput | null = null;
+  /** Changes of the microphone, one after the other. */
+  private inputChanges: Promise<void> = Promise.resolve();
+  /** The microphone that went away during the call, to return to once it is plugged in again. */
+  private lostMicrophoneId: string | null = null;
   private testTone = false;
   /** Context time at which the last cue has faded out. */
   private cueEnd = 0;
@@ -37,6 +49,15 @@ export class AudioEngine {
   readonly selfAnalyser = signal<AnalyserNode | null>(null);
   /** The microphone as it comes in, before volume and gate. */
   readonly rawAnalyser = signal<AnalyserNode | null>(null);
+  /**
+   * The same, but left and right apart: an analyser averages the two, so a microphone on only one
+   * of them would measure 6 dB too quiet.
+   */
+  readonly rawChannels = signal<readonly AnalyserNode[]>([]);
+  /** The microphone went away and no other could be opened; nobody hears us. */
+  readonly inputLost = signal(false);
+  /** The microphone was swapped without asking: for another one, or back to the chosen one. */
+  readonly inputSwapped = new Subject<'replaced' | 'restored'>();
   readonly muted = signal(false);
   /**
    * Nothing is sent while the recording is being set up. Kept apart from `muted`, so the mute
@@ -92,7 +113,7 @@ export class AudioEngine {
       document.addEventListener(type, unlock, { capture: true });
     }
 
-    navigator.mediaDevices?.addEventListener('devicechange', () => void this.refreshDevices());
+    navigator.mediaDevices?.addEventListener('devicechange', () => void this.devicesChanged());
     void this.refreshDevices();
   }
 
@@ -130,8 +151,18 @@ export class AudioEngine {
       raw.fftSize = 2048;
       raw.smoothingTimeConstant = 0;
       this.rawAnalyser.set(raw);
+      const splitter = context.createChannelSplitter(2);
+      this.splitter = splitter;
+      this.rawChannels.set(
+        [0, 1].map((channel) => {
+          const side = context.createAnalyser();
+          side.fftSize = raw.fftSize;
+          splitter.connect(side, channel);
+          return side;
+        }),
+      );
 
-      this.connectInput(await this.openInput());
+      await this.reopenInput();
       this.sendStream.set(destination.stream);
       await this.refreshDevices();
       await Promise.race([resumed, new Promise((resolve) => setTimeout(resolve, RESUME_WAIT_MS))]);
@@ -143,21 +174,82 @@ export class AudioEngine {
     }
   }
 
+  /** Picked by hand, so a microphone lost before is no longer waited for. */
+  chooseMicrophone(id: string): Promise<void> {
+    this.lostMicrophoneId = null;
+    this.settings.microphoneId.set(id);
+    return this.reopenInput();
+  }
+
   /**
-   * The sent track stays the same; only the gate input is rewired, so peers notice nothing.
-   * The old microphone keeps running until the new one is open, so a failure changes nothing.
+   * Opens the microphone as the settings say. The sent track stays the same; only the gate input
+   * is rewired, so peers notice nothing. The old microphone keeps running until the new one is
+   * open; if that fails, it stays and the settings go back to match it.
    */
-  async reopenInput(): Promise<void> {
-    if (!this.context) return;
-    const previous = this.rawStream;
-    const stream = await this.openInput();
-    if (!this.context) {
+  reopenInput(): Promise<void> {
+    const context = this.context;
+    if (!context) return Promise.resolve();
+    // Every change waits for the one before, so the last one always wins and none is left open.
+    const change = this.inputChanges.then(() => this.switchInput(context));
+    this.inputChanges = change.catch(() => undefined);
+    return change;
+  }
+
+  private async switchInput(context: AudioContext): Promise<void> {
+    if (this.context !== context) return;
+    const microphoneId = this.settings.microphoneId();
+    const headphoneMode = this.settings.headphoneMode();
+    try {
+      const opened = await this.openInput(microphoneId, headphoneMode);
       // Left the room while the browser was opening the device.
-      stream.getTracks().forEach((track) => track.stop());
-      return;
+      if (this.context !== context) stopTracks(opened.stream);
+      else this.connectInput(opened);
+    } catch (error) {
+      const current = this.opened;
+      const unchanged =
+        this.settings.microphoneId() === microphoneId &&
+        this.settings.headphoneMode() === headphoneMode;
+      // Changed again in the meantime: the next change is already waiting and takes care of it.
+      if (current && unchanged && this.context === context) {
+        this.settings.microphoneId.set(current.microphoneId);
+        this.settings.headphoneMode.set(current.headphoneMode);
+      }
+      throw error;
     }
-    this.connectInput(stream);
-    previous?.getTracks().forEach((track) => track.stop());
+  }
+
+  /** The device was unplugged or the browser took it away; `stop()` on a track does not count. */
+  private async inputEnded(ended: OpenInput): Promise<void> {
+    if (this.opened !== ended) return;
+    this.lostMicrophoneId = ended.microphoneId;
+    try {
+      await this.reopenInput();
+      if (this.opened && this.opened !== ended) this.inputSwapped.next('replaced');
+    } catch {
+      if (this.opened === ended) this.inputLost.set(true);
+    }
+    // It may have been back before we were done.
+    await this.devicesChanged();
+  }
+
+  private async devicesChanged(): Promise<void> {
+    await this.refreshDevices();
+    const { context, lostMicrophoneId: lost } = this;
+    if (lost === null || !context) return;
+    // Without a chosen microphone any will do, but only if we have none at all.
+    const back = lost
+      ? this.inputs().some((device) => device.deviceId === lost)
+      : this.inputLost() && this.inputs().length > 0;
+    if (!back) return;
+    this.lostMicrophoneId = null;
+    this.settings.microphoneId.set(lost);
+    try {
+      await this.reopenInput();
+      if (this.context === context) this.inputSwapped.next('restored');
+    } catch {
+      // Listed, but not ready yet; the next change of devices tries again.
+      if (this.context === context) this.lostMicrophoneId = lost;
+    }
   }
 
   createPlayback(stream: MediaStream): Playback {
@@ -205,10 +297,8 @@ export class AudioEngine {
   }
 
   async stop(): Promise<void> {
-    this.rawStream?.getTracks().forEach((track) => track.stop());
-    this.sendStream()
-      ?.getTracks()
-      .forEach((track) => track.stop());
+    stopTracks(this.opened?.stream);
+    stopTracks(this.sendStream());
     const context = this.context;
     if (context) {
       // A cue still ringing (the own leave chime) gets to finish; the microphone is off already.
@@ -226,10 +316,15 @@ export class AudioEngine {
     this.inputGain = null;
     this.outputGain = null;
     this.input = null;
-    this.rawStream = null;
+    this.splitter = null;
+    this.opened = null;
+    this.inputChanges = Promise.resolve();
+    this.lostMicrophoneId = null;
+    this.inputLost.set(false);
     this.sendStream.set(null);
     this.selfAnalyser.set(null);
     this.rawAnalyser.set(null);
+    this.rawChannels.set([]);
     this.muted.set(false);
     this.holdBack.set(false);
     this.usingTestTone.set(false);
@@ -248,9 +343,11 @@ export class AudioEngine {
     await context.setSinkId(deviceId).catch(() => undefined);
   }
 
-  private async openInput(): Promise<MediaStream> {
-    if (this.testTone && this.context) return createTestTone(this.context);
-    const filters = !this.settings.headphoneMode();
+  private async openInput(microphoneId: string, headphoneMode: boolean): Promise<OpenInput> {
+    if (this.testTone && this.context) {
+      return { stream: createTestTone(this.context), microphoneId, headphoneMode };
+    }
+    const filters = !headphoneMode;
     const open = (deviceId: string) =>
       navigator.mediaDevices.getUserMedia({
         audio: {
@@ -264,25 +361,31 @@ export class AudioEngine {
         },
       });
 
-    const deviceId = this.settings.microphoneId();
     try {
-      return await open(deviceId);
+      return { stream: await open(microphoneId), microphoneId, headphoneMode };
     } catch (error) {
-      if (!deviceId || !isMissingDevice(error)) throw error;
+      if (!microphoneId || !isMissingDevice(error)) throw error;
       // The remembered microphone is gone (unplugged, or ids reset); use the default instead.
       const stream = await open('');
-      this.settings.microphoneId.set('');
-      return stream;
+      if (this.settings.microphoneId() === microphoneId) this.settings.microphoneId.set('');
+      return { stream, microphoneId: '', headphoneMode };
     }
   }
 
-  private connectInput(stream: MediaStream): void {
+  private connectInput(opened: OpenInput): void {
     if (!this.context || !this.inputGain) return;
+    const previous = this.opened;
     this.input?.disconnect();
-    this.rawStream = stream;
-    this.input = this.context.createMediaStreamSource(stream);
+    this.opened = opened;
+    this.inputLost.set(false);
+    this.input = this.context.createMediaStreamSource(opened.stream);
     this.input.connect(this.inputGain);
+    if (this.splitter) this.input.connect(this.splitter);
     const raw = this.rawAnalyser();
     if (raw) this.input.connect(raw);
+    for (const track of opened.stream.getAudioTracks()) {
+      track.addEventListener('ended', () => void this.inputEnded(opened));
+    }
+    stopTracks(previous?.stream);
   }
 }

@@ -43,9 +43,10 @@ export class Call {
     () => this.settings.name().trim() || this.i18n.text('peer.anonymous'),
   );
 
-  /** What currently keeps us from connecting to others. */
+  /** What currently keeps us from connecting to others or from being heard. */
   protected readonly notices = computed<Notice[]>(() => {
     const notices: Notice[] = [];
+    if (this.audio.inputLost()) notices.push({ icon: 'mic_off', key: 'call.inputLost' });
     if (this.room.offline()) notices.push({ icon: 'wifi_off', key: 'call.offline' });
     else if (this.room.directBlocked()) {
       notices.push({ icon: 'link_off', key: 'call.directBlocked' });

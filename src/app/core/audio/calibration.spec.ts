@@ -5,6 +5,7 @@ import {
   analyzeFrame,
   calibrate,
   hearsOutput,
+  louder,
   percentile,
 } from './calibration';
 import { GATE_OFF_DB } from './levels';
@@ -27,6 +28,14 @@ describe('analyzeFrame', () => {
     expect(frame.block).toBeCloseTo(-6.02, 1);
     expect(frame.rms).toBeCloseTo(-9.03, 1);
     expect(frame.peak).toBeCloseTo(-6.02, 1);
+  });
+});
+
+describe('louder', () => {
+  it('measures a microphone on one side at its real level', () => {
+    const left = analyzeFrame(new Float32Array(256).fill(0.5));
+    const right = analyzeFrame(new Float32Array(256));
+    expect(louder([left, right])).toEqual(left);
   });
 });
 

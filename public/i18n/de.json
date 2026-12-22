@@ -50,6 +50,7 @@
     "soundOn": "Ton an",
     "alone": "Noch niemand da. Schick den Einladungslink rum.",
     "searching": "Suche nach anderen im Raum…",
+    "inputLost": "Dein Mikrofon ist weg, niemand hört dich. Steck es wieder an oder wähl in den Einstellungen ein anderes.",
     "offline": "Verbindung verloren. Verbinde neu, sobald du wieder online bist…",
     "directBlocked": "Dein Browser blockiert direkte Verbindungen, vermutlich durch ein VPN-Plugin. Schalte es aus und lade die Seite neu, sonst hört ihr euch nicht.",
     "clockBehind": "Die Uhr an deinem Rechner geht {{seconds}} Sekunden nach. Stell sie auf automatisch, sonst kommen Verbindungen zu Neuen vielleicht nicht zustande.",
@@ -105,7 +106,9 @@
     "outputVolume": "Gesamtlautstärke",
     "headphoneMode": "Kopfhörer-Modus (rohes Signal)",
     "headphoneHint": "Schaltet Echo-Unterdrückung, Rauschfilter und Auto-Lautstärke aus – für den saubersten Klang. Mit Lautsprechern ausschalten, sonst hören sich die anderen selbst.",
-    "reopenFailed": "Das Mikrofon konnte nicht geöffnet werden."
+    "reopenFailed": "Das Mikrofon konnte nicht geöffnet werden.",
+    "replaced": "Dein Mikrofon ist weg. Es läuft jetzt über das Standard-Mikrofon.",
+    "restored": "Dein Mikrofon ist wieder da und wird benutzt."
   },
   "lobby": {
     "invitedTitle": "Du wurdest eingeladen",

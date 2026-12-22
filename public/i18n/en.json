@@ -50,6 +50,7 @@
     "soundOn": "Turn on sound",
     "alone": "Nobody else is here yet. Share the invite link.",
     "searching": "Looking for others in the room…",
+    "inputLost": "Your microphone is gone and nobody can hear you. Plug it back in or pick another one in the settings.",
     "offline": "Connection lost. Reconnecting as soon as you are back online…",
     "directBlocked": "Your browser blocks direct connections, most likely because of a VPN extension. Turn it off and reload the page, otherwise you cannot hear each other.",
     "clockBehind": "Your computer's clock is {{seconds}} seconds behind. Set it to automatic, or connections to people who join later may fail.",
@@ -105,7 +106,9 @@
     "outputVolume": "Master volume",
     "headphoneMode": "Headphone mode (raw audio)",
     "headphoneHint": "Turns off echo cancellation, noise suppression and automatic gain for the cleanest sound. Turn it off when you use speakers, otherwise the others hear themselves.",
-    "reopenFailed": "Could not open the microphone."
+    "reopenFailed": "Could not open the microphone.",
+    "replaced": "Your microphone is gone. The default microphone is used now.",
+    "restored": "Your microphone is back and in use."
   },
   "lobby": {
     "invitedTitle": "You've been invited",

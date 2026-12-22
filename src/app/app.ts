@@ -77,6 +77,7 @@ export class App {
     this.hintAtBlockedSound();
     this.passOnSetupRequests();
     this.tellWhenRemoved();
+    this.tellWhenMicrophoneSwapped();
     this.fadeOutSplash();
   }
 
@@ -127,6 +128,12 @@ export class App {
     effect(() => {
       if (this.room.status() === 'joining') untracked(() => notice?.dismiss());
     });
+  }
+
+  private tellWhenMicrophoneSwapped(): void {
+    inject(AudioEngine).inputSwapped.subscribe((change) =>
+      this.feedback.tell(`devices.${change}`, undefined, 6000),
+    );
   }
 
   private fadeOutSplash(): void {

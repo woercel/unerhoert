@@ -2,10 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -20,6 +22,7 @@ import {
   analyzeFrame,
   calibrate,
   hearsOutput,
+  louder,
 } from '../../core/audio/calibration';
 import { meterPercent } from '../../core/audio/levels';
 import { RoomService } from '../../core/net/room';
@@ -88,6 +91,8 @@ export class RecordingSetup {
     ? ['silence', 'speakers', 'typing', 'speech']
     : ['silence', 'typing', 'speech'];
 
+  private readonly scratch = viewChild<ElementRef<HTMLTextAreaElement>>('scratch');
+
   protected readonly step = signal<Step>('intro');
   protected readonly progress = signal(0);
   protected readonly result = signal<Calibration | null>(null);
@@ -112,6 +117,8 @@ export class RecordingSetup {
     effect(() => {
       if (this.inCall && this.room.status() !== 'joined') this.ref.close();
     });
+    // So typing right away lands in the field instead of triggering something.
+    effect(() => this.scratch()?.nativeElement.focus());
     inject(DestroyRef).onDestroy(() => {
       this.cancelled = true;
       clearInterval(this.timer);
@@ -168,10 +175,11 @@ export class RecordingSetup {
   private record(ms: number): Promise<Frame[]> {
     const buffer = new Float32Array(2048);
     return this.collect(ms, () => {
-      const analyser = this.audio.rawAnalyser();
-      if (!analyser) return null;
-      analyser.getFloatTimeDomainData(buffer);
-      return analyzeFrame(buffer, Math.min(buffer.length, analyser.fftSize));
+      const sides = this.audio.rawChannels().map((analyser) => {
+        analyser.getFloatTimeDomainData(buffer);
+        return analyzeFrame(buffer, Math.min(buffer.length, analyser.fftSize));
+      });
+      return sides.length ? louder(sides) : null;
     });
   }
 

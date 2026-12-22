@@ -86,15 +86,12 @@ export class SettingsPanel {
   });
 
   protected changeMicrophone(id: string): void {
-    const previous = this.settings.microphoneId();
-    this.settings.microphoneId.set(id);
-    this.reopen(() => this.settings.microphoneId.set(previous));
+    this.offerSetupAfter(this.audio.chooseMicrophone(id));
   }
 
   protected changeHeadphoneMode(enabled: boolean): void {
-    const previous = this.settings.headphoneMode();
     this.settings.headphoneMode.set(enabled);
-    this.reopen(() => this.settings.headphoneMode.set(previous));
+    this.offerSetupAfter(this.audio.reopenInput());
   }
 
   protected copyLog(): void {
@@ -132,12 +129,9 @@ export class SettingsPanel {
     void this.setup.open();
   }
 
-  /**
-   * The old microphone stays open when the new one fails, so the setting goes back to match it.
-   * A new microphone or mode changes the levels, so the setup is offered again.
-   */
-  private reopen(revert: () => void): void {
-    this.audio.reopenInput().then(
+  /** A new microphone or mode changes the levels, so the setup is offered again. */
+  private offerSetupAfter(change: Promise<void>): void {
+    change.then(
       () => {
         if (!this.joined()) return;
         this.feedback.offer('setup.offerAgain', 'setup.open', {
@@ -145,10 +139,7 @@ export class SettingsPanel {
           onAction: () => this.openSetup(),
         });
       },
-      () => {
-        revert();
-        this.feedback.tell('devices.reopenFailed', undefined, 4000);
-      },
+      () => this.feedback.tell('devices.reopenFailed', undefined, 4000),
     );
   }
 }

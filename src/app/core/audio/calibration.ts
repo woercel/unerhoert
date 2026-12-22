@@ -78,6 +78,15 @@ export function analyzeFrame(samples: Float32Array, length = samples.length): Fr
   };
 }
 
+/** The louder side of a stereo input; a microphone may well be connected to only one of them. */
+export function louder(sides: readonly Frame[]): Frame {
+  return {
+    rms: Math.max(...sides.map((side) => side.rms)),
+    block: Math.max(...sides.map((side) => side.block)),
+    peak: Math.max(...sides.map((side) => side.peak)),
+  };
+}
+
 /** Nearest-rank percentile; `share` from 0 to 1. */
 export function percentile(values: number[], share: number): number {
   if (!values.length) return -Infinity;
