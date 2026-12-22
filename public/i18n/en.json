@@ -51,6 +51,7 @@
     "alone": "Nobody else is here yet. Share the invite link.",
     "searching": "Looking for others in the room…",
     "offline": "Connection lost. Reconnecting as soon as you are back online…",
+    "directBlocked": "Your browser blocks direct connections, most likely because of a VPN extension. Turn it off and reload the page, otherwise you cannot hear each other.",
     "clockBehind": "Your computer's clock is {{seconds}} seconds behind. Set it to automatic, or connections to people who join later may fail.",
     "clockAhead": "Your computer's clock is {{seconds}} seconds ahead. Set it to automatic, or connections to people who join later may fail.",
     "newGroup": "New channel",

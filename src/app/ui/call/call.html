@@ -5,6 +5,13 @@
   </p>
 }
 
+@if (room.directBlocked() && !room.offline()) {
+  <p class="notice" role="status">
+    <mat-icon>link_off</mat-icon>
+    {{ 'call.directBlocked' | translate }}
+  </p>
+}
+
 @if (clockWarning(); as warning) {
   <p class="notice" role="status">
     <mat-icon>schedule</mat-icon>

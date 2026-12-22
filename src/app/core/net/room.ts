@@ -19,6 +19,7 @@ import { Invite, Rendezvous, randomId } from '../invite';
 import { forgetRoom, rememberRoom } from '../last-room';
 import { Settings } from '../settings';
 import { measureClockOffset } from './clock';
+import { directConnectionsBlocked } from './connectivity';
 import { formatRelayStatus, installRelaySocketPatches, takeRelayStatus } from './relay-sockets';
 import { installRemoteSdpPatches } from './remote-sdp';
 import { PeerStats, StatsSample, readPeerStats } from './peer-stats';
@@ -128,6 +129,8 @@ export class RoomService {
   readonly offline = signal(typeof navigator !== 'undefined' && navigator.onLine === false);
   /** How far our clock is ahead (+) or behind (−) in seconds, measured on joining. */
   readonly clockOffset = signal<number | null>(null);
+  /** The browser offers no way to connect directly, most likely because of a VPN extension. */
+  readonly directBlocked = signal(false);
   private readonly selectedChannel = signal<string>(LOBBY);
   /** Someone in the room asks us to set up our recording; carries their name. */
   readonly setupRequests = new Subject<string>();
@@ -231,12 +234,17 @@ export class RoomService {
     this.status.set('joining');
     log('room', `joining via ${invite.via}${testTone ? ' with test tone' : ''}`);
     void this.checkClock();
+    void this.checkDirect();
     try {
       const stream = await this.audio.start(testTone);
       const { joinRoom, selfId } = await STRATEGIES[invite.via]();
       log('room', `own peer id ${shortId(selfId)}`);
       const room = joinRoom({ appId: APP_ID, password: invite.password }, invite.room, {
-        onJoinError: ({ peerId, error }) => log('trystero', `${shortId(peerId)}: ${error}`),
+        onJoinError: ({ peerId, error }) => {
+          log('trystero', `${shortId(peerId)}: ${error}`);
+          // A VPN extension may have been switched on since we joined.
+          void this.checkDirect();
+        },
       });
       this.room = room;
 
@@ -307,6 +315,18 @@ export class RoomService {
     );
   }
 
+  private async checkDirect(): Promise<void> {
+    const blocked = await directConnectionsBlocked();
+    if (this.status() === 'idle') return;
+    this.directBlocked.set(blocked === true);
+    log(
+      'net',
+      blocked === null
+        ? 'direct connections: unknown'
+        : `direct connections: ${blocked ? 'blocked by the browser' : 'possible'}`,
+    );
+  }
+
   /** Name and short id, for the log. */
   private label(peerId: string): string {
     const name = this.peers().get(peerId)?.name ?? this.expected().get(peerId)?.name;
@@ -353,6 +373,7 @@ export class RoomService {
     this.selectedChannel.set(LOBBY);
     this.invite.set(null);
     this.clockOffset.set(null);
+    this.directBlocked.set(false);
     this.status.set('idle');
   }
 

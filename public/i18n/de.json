@@ -51,6 +51,7 @@
     "alone": "Noch niemand da. Schick den Einladungslink rum.",
     "searching": "Suche nach anderen im Raum…",
     "offline": "Verbindung verloren. Verbinde neu, sobald du wieder online bist…",
+    "directBlocked": "Dein Browser blockiert direkte Verbindungen, vermutlich durch ein VPN-Plugin. Schalte es aus und lade die Seite neu, sonst hört ihr euch nicht.",
     "clockBehind": "Die Uhr an deinem Rechner geht {{seconds}} Sekunden nach. Stell sie auf automatisch, sonst kommen Verbindungen zu Neuen vielleicht nicht zustande.",
     "clockAhead": "Die Uhr an deinem Rechner geht {{seconds}} Sekunden vor. Stell sie auf automatisch, sonst kommen Verbindungen zu Neuen vielleicht nicht zustande.",
     "newGroup": "Neuer Kanal",
