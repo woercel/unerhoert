@@ -3,15 +3,21 @@ import { tuneOpus } from './opus-sdp';
 
 let installed = false;
 
-function patch(pc: RTCPeerConnection, description: RTCSessionDescriptionInit, bitrate: number) {
-  let sdp = tuneOpus(description.sdp ?? '', bitrate);
-  if (description.type === 'offer') {
-    const known = [pc.localDescription, pc.currentLocalDescription, pc.currentRemoteDescription]
-      .map((d) => d?.sdp ?? '')
-      .filter(Boolean);
-    sdp = dropExtmapCollisions(sdp, known);
-  }
-  return { type: description.type, sdp };
+/** Our own descriptions the browser is still working on, per connection. */
+const applyingLocal = new WeakMap<RTCPeerConnection, Promise<unknown>>();
+
+function knownSdps(pc: RTCPeerConnection): string[] {
+  return [pc.localDescription, pc.currentLocalDescription, pc.currentRemoteDescription]
+    .map((d) => d?.sdp ?? '')
+    .filter(Boolean);
+}
+
+function patch(description: RTCSessionDescriptionInit, bitrate: number, known: readonly string[]) {
+  const sdp = tuneOpus(description.sdp ?? '', bitrate);
+  return {
+    type: description.type,
+    sdp: description.type === 'offer' ? dropExtmapCollisions(sdp, known) : sdp,
+  };
 }
 
 /**
@@ -22,7 +28,28 @@ export function installRemoteSdpPatches(bitrate: () => number): void {
   if (installed || typeof RTCPeerConnection === 'undefined') return;
   installed = true;
 
-  const original = RTCPeerConnection.prototype.setRemoteDescription as (
+  const setLocal = RTCPeerConnection.prototype.setLocalDescription as (
+    this: RTCPeerConnection,
+    description?: RTCLocalSessionDescriptionInit,
+  ) => Promise<void>;
+  RTCPeerConnection.prototype.setLocalDescription = function (
+    this: RTCPeerConnection,
+    description?: RTCLocalSessionDescriptionInit,
+  ) {
+    const applied = setLocal.call(this, description);
+    // A rollback adds nothing to compare with, and a remote offer has to follow it immediately:
+    // otherwise the browser may start a new offer of our own in between.
+    if (description?.type !== 'rollback') {
+      applyingLocal.set(this, applied);
+      const done = () => {
+        if (applyingLocal.get(this) === applied) applyingLocal.delete(this);
+      };
+      applied.then(done, done);
+    }
+    return applied;
+  };
+
+  const setRemote = RTCPeerConnection.prototype.setRemoteDescription as (
     this: RTCPeerConnection,
     description: RTCSessionDescriptionInit,
   ) => Promise<void>;
@@ -30,9 +57,11 @@ export function installRemoteSdpPatches(bitrate: () => number): void {
     this: RTCPeerConnection,
     description: RTCSessionDescriptionInit,
   ) {
-    return original.call(
-      this,
-      description?.sdp ? patch(this, description, bitrate()) : description,
-    );
+    if (!description?.sdp) return setRemote.call(this, description);
+    const apply = () => setRemote.call(this, patch(description, bitrate(), knownSdps(this)));
+    // When both sides offer at once, ours may not be readable yet although the browser already
+    // holds its extension IDs against the remote offer. Wait for it, so collisions are found.
+    const ours = description.type === 'offer' ? applyingLocal.get(this) : undefined;
+    return ours ? ours.then(apply, apply) : apply();
   };
 }
