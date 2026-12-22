@@ -5,6 +5,8 @@ import { NAME_MAX_LENGTH, RosterEntry } from './roster';
 /** What everyone tells the others about themselves. */
 export type PeerInfo = {
   name: string;
+  /** The name is only a stand-in, because they entered none. Older versions do not say so. */
+  anonymous?: boolean;
   muted: boolean;
   channel: string;
   channelNumber: number | null;
@@ -44,6 +46,7 @@ export function openMessages(room: Room, on: Handlers) {
 
 type ReceivedInfo = {
   name: string | null;
+  anonymous: boolean;
   muted: boolean;
   channel: string;
   /** Announces the channel they are in, in case we have not heard of it yet. */
@@ -58,6 +61,7 @@ export function readInfo(raw: unknown): ReceivedInfo | null {
   const channel = typeof info.channel === 'string' ? info.channel : LOBBY;
   return {
     name: String(info.name ?? '').slice(0, NAME_MAX_LENGTH) || null,
+    anonymous: Boolean(info.anonymous),
     muted: Boolean(info.muted),
     channel,
     created:

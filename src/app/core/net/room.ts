@@ -77,6 +77,8 @@ type PeerRuntime = {
   unreachable?: boolean;
   /** Their own info arrived; until then the name may only come from someone else's roster. */
   introduced?: boolean;
+  /** Their name is only the stand-in everyone without a name goes by. */
+  anonymous?: boolean;
   /** New to the room; chimes once their info tells whether they are in our channel. */
   arriving?: boolean;
 };
@@ -175,8 +177,10 @@ export class RoomService {
   });
   private readonly ownInfo = computed<PeerInfo>(() => {
     const channel = this.channelState().channels.find((c) => c.id === this.channel());
+    const name = this.settings.name().trim();
     return {
-      name: this.settings.name().trim() || this.i18n.text('peer.anonymous'),
+      name: name || this.i18n.text('peer.anonymous'),
+      anonymous: !name,
       muted: this.audio.silent(),
       channel: this.channel(),
       channelNumber: channel?.number ?? null,
@@ -380,7 +384,7 @@ export class RoomService {
   setVolume(peerId: string, volume: number): void {
     this.patchPeer(peerId, { volume });
     const name = this.peers().get(peerId)?.name;
-    if (name) this.volumeByName.set(name, volume);
+    if (name && !this.runtimeFor(peerId).anonymous) this.volumeByName.set(name, volume);
   }
 
   /** Asks a peer to run the recording setup. Older versions just ignore it. */
@@ -471,11 +475,12 @@ export class RoomService {
     const runtime = this.runtimeFor(peerId);
     const firstInfo = !runtime.introduced;
     runtime.introduced = true;
+    runtime.anonymous = info.anonymous;
     if (firstInfo) log('peer', `${shortId(peerId)} is ${name ?? 'unnamed'}`);
     if (firstInfo && name) {
       const twin = lostTwin(this.expected(), name);
       if (twin && twin.id !== peerId) this.forgetExpected(twin.id);
-      const volume = this.volumeByName.get(name);
+      const volume = info.anonymous ? undefined : this.volumeByName.get(name);
       if (volume !== undefined) patch.volume = volume;
     }
     this.patchPeer(peerId, patch);

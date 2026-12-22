@@ -5,7 +5,17 @@ describe('readInfo', () => {
 
   it('takes over name, mute state and channel', () => {
     const info = { ...lobby, muted: true, channelNumber: null, channelCreatedAt: null };
-    expect(readInfo(info)).toEqual({ name: 'Mia', muted: true, channel: 'lobby', created: null });
+    expect(readInfo(info)).toEqual({
+      name: 'Mia',
+      anonymous: false,
+      muted: true,
+      channel: 'lobby',
+      created: null,
+    });
+  });
+
+  it('knows a stand-in from a real name', () => {
+    expect(readInfo({ ...lobby, name: 'Anonymous', anonymous: true })?.anonymous).toBe(true);
   });
 
   it('announces the channel someone is in', () => {
@@ -20,6 +30,7 @@ describe('readInfo', () => {
     expect(readInfo({ ...lobby, name: 'x'.repeat(100) })?.name).toHaveLength(32);
     expect(readInfo({ name: '', channel: 7 })).toEqual({
       name: null,
+      anonymous: false,
       muted: false,
       channel: 'lobby',
       created: null,
