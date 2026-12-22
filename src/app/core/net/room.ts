@@ -1,5 +1,5 @@
 import { DOCUMENT, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import type { MessageAction, Room } from '@trystero-p2p/nostr';
+import type { Room } from '@trystero-p2p/nostr';
 import { Subject } from 'rxjs';
 import { AudioEngine, Playback } from '../audio/audio-engine';
 import {
@@ -12,26 +12,21 @@ import {
   resolveChannel,
   snapshot,
 } from '../channels/channel-state';
-import { ChannelPresence, channelCue } from '../channels/channel-cues';
+import { ChannelPresence, channelCue, presenceIn } from '../channels/channel-cues';
 import { log, shortId } from '../diagnostics/log';
 import { I18n } from '../i18n/language';
 import { Invite, Rendezvous, randomId } from '../invite';
 import { forgetRoom, rememberRoom } from '../last-room';
 import { Settings } from '../settings';
+import { AudioRouter, Routing } from './audio-router';
 import { measureClockOffset } from './clock';
 import { directConnectionsBlocked } from './connectivity';
 import { formatRelayStatus, installRelaySocketPatches, takeRelayStatus } from './relay-sockets';
 import { installRemoteSdpPatches } from './remote-sdp';
-import { PeerStats, StatsSample, readPeerStats } from './peer-stats';
-import {
-  ExpectedPeer,
-  NAME_MAX_LENGTH,
-  RosterEntry,
-  dropStale,
-  expectFrom,
-  lostTwin,
-  rosterFor,
-} from './roster';
+import { PeerStats } from './peer-stats';
+import { PeerInfo, RoomMessages, openMessages, readInfo } from './room-messages';
+import { ExpectedPeer, RosterEntry, dropStale, expectFrom, lostTwin, rosterFor } from './roster';
+import { StatsPoller } from './stats-poller';
 
 const APP_ID = 'hifi-p2p-voice/v1';
 const STATS_INTERVAL_MS = 1000;
@@ -62,14 +57,6 @@ const STRATEGIES: Record<
   mqtt: () => import('@trystero-p2p/mqtt'),
 };
 
-type PeerInfo = {
-  name: string;
-  muted: boolean;
-  channel: string;
-  channelNumber: number | null;
-  channelCreatedAt: number | null;
-};
-
 export type RoomStatus = 'idle' | 'joining' | 'joined';
 
 export type Peer = {
@@ -86,8 +73,6 @@ export type Peer = {
 
 type PeerRuntime = {
   playback?: Playback;
-  parkedSenders: Set<RTCRtpSender>;
-  sample?: StatsSample;
   /** ICE stopped hearing from them before the connection ended: a drop, not a closed page. */
   unreachable?: boolean;
   /** Their own info arrived; until then the name may only come from someone else's roster. */
@@ -103,12 +88,11 @@ export class RoomService {
   private readonly i18n = inject(I18n);
 
   private room: Room | null = null;
-  private infoAction: MessageAction<PeerInfo> | null = null;
-  private channelAction: MessageAction<ChannelMessage> | null = null;
-  private rosterAction: MessageAction<RosterEntry[]> | null = null;
-  private byeAction: MessageAction<string> | null = null;
-  private setupAction: MessageAction<string> | null = null;
-  private kickAction: MessageAction<string> | null = null;
+  private messages: RoomMessages | null = null;
+  private readonly router = new AudioRouter(() => this.routing());
+  private readonly statsPoller = new StatsPoller();
+  /** Two people may remove us at the same time; we only leave once. */
+  private removed = false;
   /** When each peer last asked us to set up the recording. */
   private readonly setupAskedAt = new Map<string, number>();
   /** Peers that said goodbye; their connection closing is a real leave, not a drop. */
@@ -119,9 +103,6 @@ export class RoomService {
   private statsTimer: ReturnType<typeof setInterval> | undefined;
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private relayLogTimer: ReturnType<typeof setInterval> | undefined;
-  private routing = false;
-  private routeAgain = false;
-  private pollingStats = false;
   private joinedAt = 0;
   private presence: ChannelPresence | null = null;
 
@@ -209,11 +190,11 @@ export class RoomService {
 
     effect(() => {
       const info = this.ownInfo();
-      untracked(() => void this.infoAction?.send(info));
+      untracked(() => void this.messages?.info.send(info));
     });
     effect(() => {
       this.routeInputs();
-      untracked(() => void this.route());
+      untracked(() => void this.router.route());
     });
     effect(() => {
       const joined = this.status() === 'joined';
@@ -256,28 +237,20 @@ export class RoomService {
       });
       this.room = room;
 
-      this.infoAction = room.makeAction<PeerInfo>('info');
-      this.infoAction.onMessage = (info, { peerId }) => this.receiveInfo(peerId, info);
-      this.channelAction = room.makeAction<ChannelMessage>('chan');
-      this.channelAction.onMessage = (message) =>
-        this.channelState.update((state) => applyChannelMessage(state, message));
-      this.rosterAction = room.makeAction<RosterEntry[]>('roster');
-      this.rosterAction.onMessage = (roster, { peerId }) => this.receiveRoster(peerId, roster);
-      this.byeAction = room.makeAction<string>('bye');
-      this.byeAction.onMessage = (_, { peerId }) => {
-        log('peer', `${this.label(peerId)} says goodbye`);
-        this.departing.add(peerId);
-      };
-      this.setupAction = room.makeAction<string>('setup');
-      this.setupAction.onMessage = (_, { peerId }) => this.receiveSetupRequest(peerId);
-      this.kickAction = room.makeAction<string>('kick');
-      this.kickAction.onMessage = (_, { peerId }) => this.receiveKick(peerId);
+      this.messages = openMessages(room, {
+        info: (peerId, info) => this.receiveInfo(peerId, info),
+        channel: (message) => this.applyChannel(message),
+        roster: (peerId, roster) => this.receiveRoster(peerId, roster),
+        bye: (peerId) => this.receiveBye(peerId),
+        setup: (peerId) => this.receiveSetupRequest(peerId),
+        kick: (peerId) => this.receiveKick(peerId),
+      });
 
       room.onPeerJoin = (peerId) => this.welcome(peerId, stream);
       room.onPeerLeave = (peerId) => this.peerLeft(peerId);
       room.onPeerStream = (remote, peerId) => this.attachStream(peerId, remote);
 
-      this.statsTimer = setInterval(() => void this.pollStats(), STATS_INTERVAL_MS);
+      this.statsTimer = setInterval(() => this.tick(), STATS_INTERVAL_MS);
       this.relayLogTimer = setInterval(
         () => log('relay', formatRelayStatus(takeRelayStatus())),
         RELAY_LOG_INTERVAL_MS,
@@ -307,7 +280,7 @@ export class RoomService {
 
   /** Tells everyone this is a real leave, so they drop us right away instead of waiting. */
   private async sayGoodbye(): Promise<void> {
-    const sent = this.byeAction?.send('').catch(() => undefined);
+    const sent = this.messages?.bye.send('').catch(() => undefined);
     if (!sent) return;
     await Promise.race([sent, new Promise((resolve) => setTimeout(resolve, GOODBYE_WAIT_MS))]);
   }
@@ -361,12 +334,8 @@ export class RoomService {
     if (this.room) this.room.onPeerLeave = () => undefined;
     await this.room?.leave().catch(() => undefined);
     this.room = null;
-    this.infoAction = null;
-    this.channelAction = null;
-    this.rosterAction = null;
-    this.byeAction = null;
-    this.setupAction = null;
-    this.kickAction = null;
+    this.messages = null;
+    this.removed = false;
     this.setupAskedAt.clear();
     this.departing.clear();
     this.volumeByName.clear();
@@ -416,7 +385,7 @@ export class RoomService {
 
   /** Asks a peer to run the recording setup. Older versions just ignore it. */
   requestSetup(peerId: string): void {
-    void this.setupAction?.send('', { target: peerId });
+    void this.messages?.setup.send('', { target: peerId });
   }
 
   private receiveSetupRequest(peerId: string): void {
@@ -435,13 +404,12 @@ export class RoomService {
   kick(peerId: string): void {
     if (!this.peers().has(peerId)) return;
     log('peer', `removing ${this.label(peerId)} from the room`);
-    void this.kickAction?.send('', { target: peerId });
+    void this.messages?.kick.send('', { target: peerId });
   }
 
   private receiveKick(peerId: string): void {
-    // Two people may remove us at the same time; we only leave once.
-    if (!this.kickAction) return;
-    this.kickAction = null;
+    if (this.removed) return;
+    this.removed = true;
     log('room', `removed by ${this.label(peerId)}`);
     this.kicked.next(this.peers().get(peerId)?.name ?? this.i18n.text('peer.anonymous'));
     void this.leave();
@@ -452,8 +420,17 @@ export class RoomService {
   }
 
   private broadcastChannel(message: ChannelMessage): void {
+    this.applyChannel(message);
+    void this.messages?.channel.send(message);
+  }
+
+  private applyChannel(message: ChannelMessage): void {
     this.channelState.update((state) => applyChannelMessage(state, message));
-    void this.channelAction?.send(message);
+  }
+
+  private receiveBye(peerId: string): void {
+    log('peer', `${this.label(peerId)} says goodbye`);
+    this.departing.add(peerId);
   }
 
   private welcome(peerId: string, stream: MediaStream): void {
@@ -478,28 +455,19 @@ export class RoomService {
     this.searching.set(false);
     this.watchReachability(peerId);
     const sends = this.room?.addStream(stream, { target: peerId }) ?? [];
-    void Promise.allSettled(sends).then(() => this.route());
-    void this.channelAction?.send(snapshot(this.channelState()), { target: peerId });
-    void this.infoAction?.send(this.ownInfo(), { target: peerId });
-    void this.rosterAction?.send(rosterFor(this.peers().values(), peerId), { target: peerId });
+    void Promise.allSettled(sends).then(() => this.router.route());
+    const target = { target: peerId };
+    void this.messages?.channel.send(snapshot(this.channelState()), target);
+    void this.messages?.info.send(this.ownInfo(), target);
+    void this.messages?.roster.send(rosterFor(this.peers().values(), peerId), target);
   }
 
-  private receiveInfo(peerId: string, info: PeerInfo): void {
-    if (!info || typeof info !== 'object') return;
-    if (info.channelNumber !== null && info.channelCreatedAt !== null) {
-      const channel = {
-        id: info.channel,
-        number: info.channelNumber,
-        createdAt: info.channelCreatedAt,
-      };
-      this.channelState.update((state) => applyChannelMessage(state, { op: 'create', channel }));
-    }
-    const name = String(info.name ?? '').slice(0, NAME_MAX_LENGTH) || null;
-    const patch: Partial<Peer> & Pick<Peer, 'channel'> = {
-      name,
-      muted: Boolean(info.muted),
-      channel: typeof info.channel === 'string' ? info.channel : LOBBY,
-    };
+  private receiveInfo(peerId: string, raw: PeerInfo): void {
+    const info = readInfo(raw);
+    if (!info) return;
+    if (info.created) this.applyChannel(info.created);
+    const { name, muted, channel } = info;
+    const patch: Partial<Peer> = { name, muted, channel };
     const runtime = this.runtimeFor(peerId);
     const firstInfo = !runtime.introduced;
     runtime.introduced = true;
@@ -511,7 +479,7 @@ export class RoomService {
       if (volume !== undefined) patch.volume = volume;
     }
     this.patchPeer(peerId, patch);
-    if (firstInfo && runtime.arriving && this.inOwnChannel(patch.channel)) {
+    if (firstInfo && runtime.arriving && this.inOwnChannel(channel)) {
       this.audio.playCue('join');
     }
   }
@@ -523,7 +491,7 @@ export class RoomService {
     runtime.playback = this.audio.createPlayback(stream);
     this.patchPeer(peerId, { hasAudio: true });
     // A replaced stream leaves hasAudio as it was; its new playback still needs the right gain.
-    void this.route();
+    void this.router.route();
   }
 
   /**
@@ -570,11 +538,7 @@ export class RoomService {
   }
 
   private forgetExpected(peerId: string): void {
-    this.expected.update((expected) => {
-      const next = new Map(expected);
-      next.delete(peerId);
-      return next;
-    });
+    this.expected.update((expected) => without(expected, peerId));
   }
 
   private removePeer(peerId: string, cue = true): void {
@@ -583,11 +547,7 @@ export class RoomService {
     this.runtime.get(peerId)?.playback?.dispose();
     this.runtime.delete(peerId);
     this.setSpeaking(peerId, false);
-    this.peers.update((peers) => {
-      const next = new Map(peers);
-      next.delete(peerId);
-      return next;
-    });
+    this.peers.update((peers) => without(peers, peerId));
   }
 
   /** Chimes are only for what happens in the channel we are in. */
@@ -605,14 +565,7 @@ export class RoomService {
       this.presence = null;
       return;
     }
-    const members = new Set<string>();
-    const placed = new Set<string>();
-    for (const peer of peers.values()) {
-      if (peer.name === null) continue;
-      placed.add(peer.id);
-      if (resolveChannel(state, peer.channel) === own) members.add(peer.id);
-    }
-    const next = { channel: own, members, placed };
+    const next = presenceIn(own, state, peers.values());
     const cue = channelCue(this.presence, next);
     if (cue) this.audio.playCue(cue);
     this.presence = next;
@@ -621,7 +574,7 @@ export class RoomService {
   private runtimeFor(peerId: string): PeerRuntime {
     let runtime = this.runtime.get(peerId);
     if (!runtime) {
-      runtime = { parkedSenders: new Set() };
+      runtime = {};
       this.runtime.set(peerId, runtime);
     }
     return runtime;
@@ -644,103 +597,66 @@ export class RoomService {
     });
   }
 
-  /**
-   * Audio only flows within a channel: for peers elsewhere the sender's track is set to null,
-   * which stops transmission without renegotiation. Received audio is gated as well.
-   */
-  private async route(): Promise<void> {
-    if (!this.room) return;
-    if (this.routing) {
-      this.routeAgain = true;
-      return;
+  /** Who hears whom right now, for the audio router. */
+  private routing(): Routing {
+    const connections = this.room?.getPeers() ?? {};
+    return {
+      track: this.audio.sendStream()?.getAudioTracks()[0],
+      peers: this.peerList().map(({ id, channel, volume }) => ({
+        audible: this.inOwnChannel(channel),
+        volume,
+        playback: this.runtime.get(id)?.playback,
+        connection: connections[id],
+      })),
+    };
+  }
+
+  private tick(): void {
+    this.giveUpOnStale();
+    void this.updateStats();
+  }
+
+  /** Stops waiting for peers whose time to connect is up. */
+  private giveUpOnStale(): void {
+    const { kept, gone } = dropStale(this.expected(), performance.now());
+    if (!gone.length) return;
+    for (const peer of gone) {
+      const who = `${peer.name} (${shortId(peer.id)})`;
+      log(
+        'roster',
+        peer.lost
+          ? `${who} did not come back`
+          : `gave up on ${who}: others see them, but no connection to us came up`,
+      );
     }
-    this.routing = true;
-    try {
-      const track = this.audio.sendStream()?.getAudioTracks()[0];
-      const state = this.channelState();
-      const own = this.channel();
-      const connections = this.room.getPeers();
-
-      for (const peer of this.peers().values()) {
-        const runtime = this.runtimeFor(peer.id);
-        const audible = resolveChannel(state, peer.channel) === own;
-        runtime.playback?.setGain(audible ? peer.volume / 100 : 0);
-
-        const connection = connections[peer.id];
-        if (!connection || !track) continue;
-        if (audible) {
-          for (const sender of runtime.parkedSenders)
-            await sender.replaceTrack(track).catch(() => undefined);
-          runtime.parkedSenders.clear();
-        } else {
-          for (const sender of connection.getSenders()) {
-            if (sender.track !== track) continue;
-            await sender.replaceTrack(null).catch(() => undefined);
-            runtime.parkedSenders.add(sender);
-          }
-        }
-      }
-    } finally {
-      this.routing = false;
-      if (this.routeAgain) {
-        this.routeAgain = false;
-        void this.route();
-      }
+    this.expected.set(kept);
+    // Only now is it clear that a dropped peer is not coming back.
+    if (gone.some((peer) => peer.lost && this.inOwnChannel(peer.channel))) {
+      this.audio.playCue('leave');
     }
   }
 
-  private async pollStats(): Promise<void> {
+  private async updateStats(): Promise<void> {
     if (!this.room) return;
-    const now = performance.now();
-    const { kept, gone } = dropStale(this.expected(), now);
-    if (gone.length) {
-      for (const peer of gone) {
-        const who = `${peer.name} (${shortId(peer.id)})`;
-        log(
-          'roster',
-          peer.lost
-            ? `${who} did not come back`
-            : `gave up on ${who}: others see them, but no connection to us came up`,
-        );
-      }
-      this.expected.set(kept);
-      // Only now is it clear that a dropped peer is not coming back.
-      if (gone.some((peer) => peer.lost && this.inOwnChannel(peer.channel))) {
-        this.audio.playCue('leave');
-      }
-    }
-    // A slow round would otherwise overlap the next one and write older samples over newer.
-    if (this.pollingStats) return;
-    this.pollingStats = true;
-    const updates = new Map<string, PeerStats>();
-    try {
-      await Promise.all(
-        Object.entries(this.room.getPeers()).map(async ([peerId, connection]) => {
-          const runtime = this.runtime.get(peerId);
-          if (!runtime) return;
-          try {
-            const report = await connection.getStats();
-            const { stats, sample } = readPeerStats(report, runtime.sample, performance.now());
-            runtime.sample = sample;
-            updates.set(peerId, stats);
-          } catch {
-            // Connection closed between listing and reading stats.
-          }
-        }),
-      );
-    } finally {
-      this.pollingStats = false;
-    }
+    const updates = await this.statsPoller.poll(this.room.getPeers());
+    if (!updates.size) return;
     this.peers.update((peers) => {
       const next = new Map(peers);
       updates.forEach((stats, peerId) => {
         const peer = next.get(peerId);
-        if (peer && stats.route && stats.route !== peer.stats?.route) {
+        if (!peer) return;
+        if (stats.route && stats.route !== peer.stats?.route) {
           log('peer', `${this.label(peerId)} route ${stats.route}`);
         }
-        if (peer) next.set(peerId, { ...peer, stats });
+        next.set(peerId, { ...peer, stats });
       });
       return next;
     });
   }
+}
+
+function without<T>(map: ReadonlyMap<string, T>, key: string): ReadonlyMap<string, T> {
+  const next = new Map(map);
+  next.delete(key);
+  return next;
 }

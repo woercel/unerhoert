@@ -1,9 +1,28 @@
-import { ChannelPresence, channelCue } from './channel-cues';
+import { ChannelPresence, channelCue, presenceIn } from './channel-cues';
+import { EMPTY_CHANNEL_STATE } from './channel-state';
 
 const presence = (channel: string, members: string[], placed: string[]): ChannelPresence => ({
   channel,
   members: new Set(members),
   placed: new Set(placed),
+});
+
+describe('presenceIn', () => {
+  it('leaves out peers whose channel is not known yet', () => {
+    const peers = [
+      { id: 'a', name: 'Mia', channel: 'lobby' },
+      { id: 'b', name: null, channel: 'lobby' },
+    ];
+    expect(presenceIn('lobby', EMPTY_CHANNEL_STATE, peers)).toEqual(
+      presence('lobby', ['a'], ['a']),
+    );
+  });
+
+  it('counts peers in another channel as placed, but not as members', () => {
+    const state = { channels: [{ id: 'g1', number: 1, createdAt: 1 }], deleted: [] };
+    const peers = [{ id: 'a', name: 'Mia', channel: 'g1' }];
+    expect(presenceIn('lobby', state, peers)).toEqual(presence('lobby', [], ['a']));
+  });
 });
 
 describe('channelCue', () => {

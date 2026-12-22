@@ -2,6 +2,7 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Settings } from '../settings';
 import { Cue, playCue } from './cues';
 import { MIC_VOLUME_MAX, OUTPUT_VOLUME_MAX, dbToLinear, percentToGain } from './levels';
+import { createTestTone, playTones } from './tones';
 
 export type Playback = {
   readonly analyser: AnalyserNode;
@@ -11,8 +12,6 @@ export type Playback = {
 
 const HIDDEN_DEVICE_IDS = ['', 'default', 'communications'];
 const RESUME_WAIT_MS = 500;
-const PROBE_GAIN = 0.08;
-const PROBE_FADE_S = 0.03;
 
 /** An `exact` device id that matches no device fails with one of these, depending on the browser. */
 const isMissingDevice = (error: unknown): boolean => {
@@ -202,26 +201,7 @@ export class AudioEngine {
    * whether the microphone picks up the speakers. Resolves once they have faded out.
    */
   async playProbe(frequencies: readonly number[], durationMs: number): Promise<void> {
-    const context = this.context;
-    if (!context) return;
-    const start = context.currentTime;
-    const end = start + durationMs / 1000;
-    const gain = context.createGain();
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(PROBE_GAIN, start + PROBE_FADE_S);
-    gain.gain.setValueAtTime(PROBE_GAIN, end - PROBE_FADE_S);
-    gain.gain.linearRampToValueAtTime(0, end);
-    gain.connect(context.destination);
-    const oscillators = frequencies.map((frequency) => {
-      const oscillator = context.createOscillator();
-      oscillator.frequency.value = frequency;
-      oscillator.connect(gain);
-      oscillator.start(start);
-      oscillator.stop(end);
-      return oscillator;
-    });
-    await new Promise<void>((resolve) => (oscillators[0].onended = () => resolve()));
-    gain.disconnect();
+    if (this.context) await playTones(this.context, frequencies, durationMs);
   }
 
   async stop(): Promise<void> {
@@ -269,7 +249,7 @@ export class AudioEngine {
   }
 
   private async openInput(): Promise<MediaStream> {
-    if (this.testTone && this.context) return this.createTestTone(this.context);
+    if (this.testTone && this.context) return createTestTone(this.context);
     const filters = !this.settings.headphoneMode();
     const open = (deviceId: string) =>
       navigator.mediaDevices.getUserMedia({
@@ -304,21 +284,5 @@ export class AudioEngine {
     this.input.connect(this.inputGain);
     const raw = this.rawAnalyser();
     if (raw) this.input.connect(raw);
-  }
-
-  private createTestTone(context: AudioContext): MediaStream {
-    const destination = context.createMediaStreamDestination();
-    destination.channelCount = 2;
-    const merger = context.createChannelMerger(2);
-    [440, 660].forEach((frequency, channel) => {
-      const oscillator = context.createOscillator();
-      oscillator.frequency.value = frequency;
-      const gain = context.createGain();
-      gain.gain.value = 0.15;
-      oscillator.connect(gain).connect(merger, 0, channel);
-      oscillator.start();
-    });
-    merger.connect(destination);
-    return destination.stream;
   }
 }

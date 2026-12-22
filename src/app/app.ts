@@ -74,53 +74,10 @@ export class App {
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
     inject(MuteHotkey);
     inject(Theme);
-
-    const audio = inject(AudioEngine);
-    let soundHint: MatSnackBarRef<TextOnlySnackBar> | null = null;
-    effect(() => {
-      const blocked = this.room.status() === 'joined' && audio.soundBlocked();
-      untracked(() => {
-        if (blocked) {
-          // Any click resumes audio, the button just gives that click an obvious place.
-          soundHint = this.feedback.offer('call.soundBlocked', 'call.soundOn');
-        } else {
-          soundHint?.dismiss();
-          soundHint = null;
-        }
-      });
-    });
-
-    // The first-time offer lives in the lobby; in the call only others ask.
-    const setup = inject(RecordingSetupLauncher);
-    this.room.setupRequests.subscribe((name) =>
-      this.feedback.offer('setup.requested', 'setup.open', {
-        params: { name },
-        duration: SETUP_OFFER_MS,
-        onAction: () => void setup.open(),
-      }),
-    );
-
-    // Whoever was removed may be away from the screen, so this stays until dismissed or rejoining.
-    let kickNotice: MatSnackBarRef<TextOnlySnackBar> | null = null;
-    this.room.kicked.subscribe((name) => {
-      kickNotice = this.feedback.offer('kick.kicked', 'kick.dismiss', { params: { name } });
-    });
-    effect(() => {
-      if (this.room.status() === 'joining') untracked(() => kickNotice?.dismiss());
-    });
-
-    const document = inject(DOCUMENT);
-    afterNextRender(() => {
-      const splash = document.getElementById('splash');
-      if (!splash) return;
-      setTimeout(
-        () => {
-          splash.classList.add('done');
-          setTimeout(() => splash.remove(), SPLASH_FADE_MS);
-        },
-        Math.max(0, SPLASH_MIN_MS - performance.now()),
-      );
-    });
+    this.hintAtBlockedSound();
+    this.passOnSetupRequests();
+    this.tellWhenRemoved();
+    this.fadeOutSplash();
   }
 
   protected copyInvite(): void {
@@ -130,5 +87,58 @@ export class App {
 
   protected onScroll(event: Event): void {
     this.scrolled.set((event.target as HTMLElement).scrollTop > 0);
+  }
+
+  private hintAtBlockedSound(): void {
+    const audio = inject(AudioEngine);
+    let hint: MatSnackBarRef<TextOnlySnackBar> | null = null;
+    effect(() => {
+      const blocked = this.room.status() === 'joined' && audio.soundBlocked();
+      untracked(() => {
+        if (blocked) {
+          // Any click resumes audio, the button just gives that click an obvious place.
+          hint = this.feedback.offer('call.soundBlocked', 'call.soundOn');
+        } else {
+          hint?.dismiss();
+          hint = null;
+        }
+      });
+    });
+  }
+
+  /** The first-time offer lives in the lobby; in the call only others ask. */
+  private passOnSetupRequests(): void {
+    const setup = inject(RecordingSetupLauncher);
+    this.room.setupRequests.subscribe((name) =>
+      this.feedback.offer('setup.requested', 'setup.open', {
+        params: { name },
+        duration: SETUP_OFFER_MS,
+        onAction: () => void setup.open(),
+      }),
+    );
+  }
+
+  /** Whoever was removed may be away from the screen, so this stays until dismissed or rejoining. */
+  private tellWhenRemoved(): void {
+    let notice: MatSnackBarRef<TextOnlySnackBar> | null = null;
+    this.room.kicked.subscribe((name) => {
+      notice = this.feedback.offer('kick.kicked', 'kick.dismiss', { params: { name } });
+    });
+    effect(() => {
+      if (this.room.status() === 'joining') untracked(() => notice?.dismiss());
+    });
+  }
+
+  private fadeOutSplash(): void {
+    const document = inject(DOCUMENT);
+    afterNextRender(() => {
+      const splash = document.getElementById('splash');
+      if (!splash) return;
+      const fade = () => {
+        splash.classList.add('done');
+        setTimeout(() => splash.remove(), SPLASH_FADE_MS);
+      };
+      setTimeout(fade, Math.max(0, SPLASH_MIN_MS - performance.now()));
+    });
   }
 }

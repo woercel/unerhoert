@@ -1,0 +1,30 @@
+import { readInfo } from './room-messages';
+
+describe('readInfo', () => {
+  const lobby = { name: 'Mia', muted: false, channel: 'lobby' };
+
+  it('takes over name, mute state and channel', () => {
+    const info = { ...lobby, muted: true, channelNumber: null, channelCreatedAt: null };
+    expect(readInfo(info)).toEqual({ name: 'Mia', muted: true, channel: 'lobby', created: null });
+  });
+
+  it('announces the channel someone is in', () => {
+    const info = { ...lobby, channel: 'g1', channelNumber: 2, channelCreatedAt: 5 };
+    expect(readInfo(info)?.created).toEqual({
+      op: 'create',
+      channel: { id: 'g1', number: 2, createdAt: 5 },
+    });
+  });
+
+  it('cuts long names and copes with nonsense', () => {
+    expect(readInfo({ ...lobby, name: 'x'.repeat(100) })?.name).toHaveLength(32);
+    expect(readInfo({ name: '', channel: 7 })).toEqual({
+      name: null,
+      muted: false,
+      channel: 'lobby',
+      created: null,
+    });
+    expect(readInfo(null)).toBeNull();
+    expect(readInfo('text')).toBeNull();
+  });
+});

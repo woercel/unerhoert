@@ -1,0 +1,68 @@
+import type { Room } from '@trystero-p2p/nostr';
+import { ChannelMessage, LOBBY } from '../channels/channel-state';
+import { NAME_MAX_LENGTH, RosterEntry } from './roster';
+
+/** What everyone tells the others about themselves. */
+export type PeerInfo = {
+  name: string;
+  muted: boolean;
+  channel: string;
+  channelNumber: number | null;
+  channelCreatedAt: number | null;
+};
+
+type Handlers = {
+  info(peerId: string, info: PeerInfo): void;
+  channel(message: ChannelMessage): void;
+  roster(peerId: string, roster: RosterEntry[]): void;
+  bye(peerId: string): void;
+  setup(peerId: string): void;
+  kick(peerId: string): void;
+};
+
+export type RoomMessages = ReturnType<typeof openMessages>;
+
+/**
+ * The messages peers exchange. Their names and contents are shared with everyone in the room,
+ * whatever version they run: changing one cuts off older versions.
+ */
+export function openMessages(room: Room, on: Handlers) {
+  const info = room.makeAction<PeerInfo>('info');
+  info.onMessage = (message, { peerId }) => on.info(peerId, message);
+  const channel = room.makeAction<ChannelMessage>('chan');
+  channel.onMessage = (message) => on.channel(message);
+  const roster = room.makeAction<RosterEntry[]>('roster');
+  roster.onMessage = (message, { peerId }) => on.roster(peerId, message);
+  const bye = room.makeAction<string>('bye');
+  bye.onMessage = (_, { peerId }) => on.bye(peerId);
+  const setup = room.makeAction<string>('setup');
+  setup.onMessage = (_, { peerId }) => on.setup(peerId);
+  const kick = room.makeAction<string>('kick');
+  kick.onMessage = (_, { peerId }) => on.kick(peerId);
+  return { info, channel, roster, bye, setup, kick };
+}
+
+type ReceivedInfo = {
+  name: string | null;
+  muted: boolean;
+  channel: string;
+  /** Announces the channel they are in, in case we have not heard of it yet. */
+  created: ChannelMessage | null;
+};
+
+/** Checks a received info and cuts it to size; it is untrusted. */
+export function readInfo(raw: unknown): ReceivedInfo | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const info = raw as Partial<PeerInfo>;
+  const { channelNumber: number, channelCreatedAt: createdAt } = info;
+  const channel = typeof info.channel === 'string' ? info.channel : LOBBY;
+  return {
+    name: String(info.name ?? '').slice(0, NAME_MAX_LENGTH) || null,
+    muted: Boolean(info.muted),
+    channel,
+    created:
+      typeof number === 'number' && typeof createdAt === 'number'
+        ? { op: 'create', channel: { id: channel, number, createdAt } }
+        : null,
+  };
+}
