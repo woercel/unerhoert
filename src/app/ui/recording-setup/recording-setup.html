@@ -84,11 +84,7 @@
     <!-- Shows right away that the right microphone is listening. -->
     <div class="meter" [appLevelMeter]="audio.rawAnalyser()"></div>
   } @else if (step() === 'result' && result()?.ok) {
-    <div
-      class="meter"
-      [appLevelMeter]="audio.selfAnalyser()"
-      [belowDb]="gateEnabled() ? settings.gateDb() : null"
-    >
+    <div class="meter" [appLevelMeter]="audio.selfAnalyser()" [belowDb]="settings.activeGateDb()">
       @if (gateEnabled()) {
         <span class="marker" [style.left.%]="gateMarker()"></span>
       }

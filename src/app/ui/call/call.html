@@ -1,21 +1,7 @@
-@if (room.offline()) {
-  <p class="offline" role="status">
-    <mat-icon>wifi_off</mat-icon>
-    {{ 'call.offline' | translate }}
-  </p>
-}
-
-@if (room.directBlocked() && !room.offline()) {
+@for (notice of notices(); track notice.key) {
   <p class="notice" role="status">
-    <mat-icon>link_off</mat-icon>
-    {{ 'call.directBlocked' | translate }}
-  </p>
-}
-
-@if (clockWarning(); as warning) {
-  <p class="notice" role="status">
-    <mat-icon>schedule</mat-icon>
-    {{ warning.key | translate: { seconds: warning.seconds } }}
+    <mat-icon>{{ notice.icon }}</mat-icon>
+    {{ notice.key | translate: notice.params }}
   </p>
 }
 

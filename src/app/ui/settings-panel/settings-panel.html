@@ -98,12 +98,12 @@
       class="meter"
       [appLevelMeter]="audio.selfAnalyser()"
       [silenced]="audio.muted()"
-      [belowDb]="gateEnabled() ? settings.gateDb() : null"
+      [belowDb]="settings.activeGateDb()"
     >
       <input
         type="range"
         class="threshold"
-        [class.off]="!gateEnabled()"
+        [class.off]="settings.activeGateDb() === null"
         [min]="gateOffDb"
         [max]="meterCeilDb"
         step="1"

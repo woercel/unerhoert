@@ -86,34 +86,28 @@ export function percentile(values: number[], share: number): number {
   return sorted[index];
 }
 
+const levelOf = (frames: Frame[], kind: keyof Frame, share: number): number =>
+  percentile(
+    frames.map((frame) => frame[kind]),
+    share,
+  );
+
 /**
  * Picks a microphone volume that brings speech to the target level, and a voice threshold that
  * sits above the background and typing but well below speech.
  */
 export function calibrate({ silence, typing, speech }: Recordings): Calibration {
-  const noise = percentile(
-    silence.map((f) => f.rms),
-    0.5,
-  );
+  const noise = levelOf(silence, 'rms', 0.5);
   // In a very quiet room breathing and pauses also stand out from the background; counting them
   // as speech would drag the level down. So speech is what comes near its own loud parts.
-  const loud = percentile(
-    speech.map((f) => f.rms),
-    0.95,
-  );
+  const loud = levelOf(speech, 'rms', 0.95);
   const speechFloor = Math.max(noise + SPEECH_ABOVE_NOISE_DB, loud - SPEECH_RANGE_DB);
   const active = speech.filter((f) => f.rms > speechFloor);
   if (active.length < MIN_SPEECH_FRAMES) return { ok: false, reason: 'noSpeech' };
 
   const warnings: CalibrationWarning[] = [];
-  const spoken = percentile(
-    active.map((f) => f.rms),
-    0.5,
-  );
-  const loudest = percentile(
-    active.map((f) => f.peak),
-    0.98,
-  );
+  const spoken = levelOf(active, 'rms', 0.5);
+  const loudest = levelOf(active, 'peak', 0.98);
   if (Math.max(loudest, ...typing.map((f) => f.peak)) >= CLIPPING_DB) warnings.push('clipping');
 
   const wantedDb = Math.min(TARGET_SPEECH_DB - spoken, PEAK_HEADROOM_DB - loudest);
@@ -126,16 +120,9 @@ export function calibrate({ silence, typing, speech }: Recordings): Calibration 
   const gain = linearToDb(micVolume / 100);
 
   const ceiling = spoken - SPEECH_MARGIN_DB;
-  const noiseFloor =
-    percentile(
-      silence.map((f) => f.block),
-      0.95,
-    ) + NOISE_MARGIN_DB;
-  const typingFloor =
-    percentile(
-      typing.map((f) => f.block),
-      0.95,
-    ) + TYPING_MARGIN_DB;
+  const typed = levelOf(typing, 'block', 0.95);
+  const noiseFloor = levelOf(silence, 'block', 0.95) + NOISE_MARGIN_DB;
+  const typingFloor = typed + TYPING_MARGIN_DB;
   let threshold: number | null;
   if (typingFloor <= ceiling) threshold = Math.max(noiseFloor, typingFloor);
   else if (noiseFloor <= ceiling) {
@@ -151,12 +138,7 @@ export function calibrate({ silence, typing, speech }: Recordings): Calibration 
     micVolume,
     gateDb: threshold === null ? GATE_OFF_DB : gateSetting(threshold + gain),
     noiseDb: Math.round(noise + gain),
-    typingDb: Math.round(
-      percentile(
-        typing.map((f) => f.block),
-        0.95,
-      ) + gain,
-    ),
+    typingDb: Math.round(typed + gain),
     speechDb: Math.round(spoken + gain),
     warnings,
   };

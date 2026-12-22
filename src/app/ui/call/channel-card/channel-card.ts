@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, translate } from '@ngx-translate/core';
 import { AudioEngine } from '../../../core/audio/audio-engine';
-import { isGateEnabled } from '../../../core/audio/levels';
 import { Peer } from '../../../core/net/room';
 import { Settings } from '../../../core/settings';
 import { MemberRow } from '../member-row/member-row';
@@ -43,11 +42,7 @@ export class ChannelCard {
   readonly remove = output<void>();
 
   protected readonly audio = inject(AudioEngine);
-  private readonly settings = inject(Settings);
-  protected readonly gateDb = computed(() => {
-    const db = this.settings.gateDb();
-    return isGateEnabled(db) ? db : null;
-  });
+  protected readonly settings = inject(Settings);
   protected readonly joinLabel = translate('channel.join');
 
   protected join(event: Event): void {

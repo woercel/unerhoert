@@ -26,7 +26,7 @@
     [muted]="audio.muted()"
     [speaking]="audio.speaking()"
     [analyser]="audio.selfAnalyser()"
-    [belowDb]="gateDb()"
+    [belowDb]="settings.activeGateDb()"
     (levelSpeaking)="audio.voiceActive.set($event)"
   />
 }

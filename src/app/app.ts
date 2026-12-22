@@ -13,7 +13,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
+import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioEngine } from './core/audio/audio-engine';
@@ -23,6 +23,7 @@ import { inviteHash } from './core/invite';
 import { RoomService } from './core/net/room';
 import { Theme } from './core/theme';
 import { Call } from './ui/call/call';
+import { Feedback } from './ui/feedback';
 import { Lobby } from './ui/lobby/lobby';
 import { Logo } from './ui/logo/logo';
 import { RecordingSetupLauncher } from './ui/recording-setup/recording-setup-launcher';
@@ -53,7 +54,7 @@ const SPLASH_FADE_MS = 400;
 export class App {
   protected readonly room = inject(RoomService);
   private readonly clipboard = inject(Clipboard);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly feedback = inject(Feedback);
   private readonly i18n = inject(I18n);
 
   protected readonly scrolled = signal(false);
@@ -81,10 +82,7 @@ export class App {
       untracked(() => {
         if (blocked) {
           // Any click resumes audio, the button just gives that click an obvious place.
-          soundHint = this.snackBar.open(
-            this.i18n.text('call.soundBlocked'),
-            this.i18n.text('call.soundOn'),
-          );
+          soundHint = this.feedback.offer('call.soundBlocked', 'call.soundOn');
         } else {
           soundHint?.dismiss();
           soundHint = null;
@@ -95,21 +93,17 @@ export class App {
     // The first-time offer lives in the lobby; in the call only others ask.
     const setup = inject(RecordingSetupLauncher);
     this.room.setupRequests.subscribe((name) =>
-      this.snackBar
-        .open(this.i18n.text('setup.requested', { name }), this.i18n.text('setup.open'), {
-          duration: SETUP_OFFER_MS,
-        })
-        .onAction()
-        .subscribe(() => void setup.open()),
+      this.feedback.offer('setup.requested', 'setup.open', {
+        params: { name },
+        duration: SETUP_OFFER_MS,
+        onAction: () => void setup.open(),
+      }),
     );
 
     // Whoever was removed may be away from the screen, so this stays until dismissed or rejoining.
     let kickNotice: MatSnackBarRef<TextOnlySnackBar> | null = null;
     this.room.kicked.subscribe((name) => {
-      kickNotice = this.snackBar.open(
-        this.i18n.text('kick.kicked', { name }),
-        this.i18n.text('kick.dismiss'),
-      );
+      kickNotice = this.feedback.offer('kick.kicked', 'kick.dismiss', { params: { name } });
     });
     effect(() => {
       if (this.room.status() === 'joining') untracked(() => kickNotice?.dismiss());
@@ -131,7 +125,7 @@ export class App {
 
   protected copyInvite(): void {
     this.clipboard.copy(this.inviteLink());
-    this.snackBar.open(this.i18n.text('call.copied'), undefined, { duration: 2000 });
+    this.feedback.tell('call.copied', undefined, 2000);
   }
 
   protected onScroll(event: Event): void {

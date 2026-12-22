@@ -1,11 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 import { AudioEngine } from '../../core/audio/audio-engine';
-import { I18n } from '../../core/i18n/language';
+import { microphoneErrorKey } from '../../core/audio/microphone-error';
 import { parseInvite } from '../../core/invite';
 import { RoomService } from '../../core/net/room';
+import { Feedback } from '../feedback';
 
 /**
  * Opens the recording setup; a second request while it is open does nothing. Outside a call
@@ -17,8 +17,7 @@ export class RecordingSetupLauncher {
   private readonly dialog = inject(MatDialog);
   private readonly audio = inject(AudioEngine);
   private readonly room = inject(RoomService);
-  private readonly snackBar = inject(MatSnackBar);
-  private readonly i18n = inject(I18n);
+  private readonly feedback = inject(Feedback);
 
   /** Stays true until a microphone opened only for the setup is closed again. */
   readonly isOpen = signal(false);
@@ -37,17 +36,10 @@ export class RecordingSetupLauncher {
       });
       await firstValueFrom(ref.afterClosed());
     } catch (error) {
-      this.snackBar.open(this.i18n.text(microphoneError(error)), undefined, { duration: 4000 });
+      this.feedback.tell(microphoneErrorKey(error) ?? 'devices.reopenFailed', undefined, 4000);
     } finally {
       if (ownEngine) await this.audio.stop();
       this.isOpen.set(false);
     }
   }
-}
-
-function microphoneError(error: unknown): string {
-  const name = (error as { name?: unknown } | null)?.name;
-  if (name === 'NotAllowedError') return 'join.micDenied';
-  if (name === 'NotFoundError') return 'join.micMissing';
-  return 'devices.reopenFailed';
 }

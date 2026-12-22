@@ -8,7 +8,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSliderModule } from '@angular/material/slider';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioEngine } from '../../core/audio/audio-engine';
@@ -17,7 +16,6 @@ import {
   METER_CEIL_DB,
   MIC_VOLUME_MAX,
   OUTPUT_VOLUME_MAX,
-  isGateEnabled,
 } from '../../core/audio/levels';
 import { flushLog, formatLog } from '../../core/diagnostics/log';
 import { MuteHotkey } from '../../core/hotkey/mute-hotkey';
@@ -26,6 +24,7 @@ import { formatRelayStatus, takeRelayStatus } from '../../core/net/relay-sockets
 import { RoomService } from '../../core/net/room';
 import { NAME_MAX_LENGTH } from '../../core/net/roster';
 import { BITRATES, Settings, ThemeMode } from '../../core/settings';
+import { Feedback } from '../feedback';
 import { LevelMeter } from '../level-meter/level-meter';
 import { RecordingSetupLauncher } from '../recording-setup/recording-setup-launcher';
 
@@ -56,7 +55,7 @@ export class SettingsPanel {
   protected readonly audio = inject(AudioEngine);
   protected readonly hotkey = inject(MuteHotkey);
   protected readonly room = inject(RoomService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly feedback = inject(Feedback);
   protected readonly i18n = inject(I18n);
   private readonly setup = inject(RecordingSetupLauncher);
 
@@ -80,11 +79,11 @@ export class SettingsPanel {
   protected readonly micVolumeMax = MIC_VOLUME_MAX;
   protected readonly outputVolumeMax = OUTPUT_VOLUME_MAX;
   protected readonly gateOffDb = GATE_OFF_DB;
-  protected readonly gateEnabled = computed(() => isGateEnabled(this.settings.gateDb()));
   protected readonly meterCeilDb = METER_CEIL_DB;
-  protected readonly gateLabel = computed(() =>
-    this.gateEnabled() ? `${this.settings.gateDb()} dB` : this.i18n.text('self.gateOff'),
-  );
+  protected readonly gateLabel = computed(() => {
+    const db = this.settings.activeGateDb();
+    return db === null ? this.i18n.text('self.gateOff') : `${db} dB`;
+  });
 
   protected changeMicrophone(id: string): void {
     const previous = this.settings.microphoneId();
@@ -100,9 +99,8 @@ export class SettingsPanel {
 
   protected copyLog(): void {
     navigator.clipboard.writeText(this.logText()).then(
-      () => this.snackBar.open(this.i18n.text('diagnostics.copied'), undefined, { duration: 3000 }),
-      () =>
-        this.snackBar.open(this.i18n.text('diagnostics.copyFailed'), undefined, { duration: 4000 }),
+      () => this.feedback.tell('diagnostics.copied'),
+      () => this.feedback.tell('diagnostics.copyFailed', undefined, 4000),
     );
   }
 
@@ -142,16 +140,14 @@ export class SettingsPanel {
     this.audio.reopenInput().then(
       () => {
         if (!this.joined()) return;
-        this.snackBar
-          .open(this.i18n.text('setup.offerAgain'), this.i18n.text('setup.open'), {
-            duration: 8000,
-          })
-          .onAction()
-          .subscribe(() => this.openSetup());
+        this.feedback.offer('setup.offerAgain', 'setup.open', {
+          duration: 8000,
+          onAction: () => this.openSetup(),
+        });
       },
       () => {
         revert();
-        this.snackBar.open(this.i18n.text('devices.reopenFailed'), undefined, { duration: 4000 });
+        this.feedback.tell('devices.reopenFailed', undefined, 4000);
       },
     );
   }

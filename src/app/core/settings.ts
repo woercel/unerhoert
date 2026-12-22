@@ -1,5 +1,5 @@
-import { Injectable, WritableSignal, effect, signal } from '@angular/core';
-import { GATE_OFF_DB } from './audio/levels';
+import { Injectable, WritableSignal, computed, effect, signal } from '@angular/core';
+import { GATE_OFF_DB, isGateEnabled } from './audio/levels';
 import { DEFAULT_MUTE_KEY, KeyBinding } from './hotkey/key-binding';
 import { readStored, writeStored } from './storage';
 
@@ -23,6 +23,8 @@ export class Settings {
   /** Master output gain applied to all received voices, in percent. */
   readonly outputVolume = persisted('outputVolume', 100);
   readonly gateDb = persisted('gateDb', GATE_OFF_DB);
+  /** The voice threshold, null while the gate is off. */
+  readonly activeGateDb = computed(() => (isGateEnabled(this.gateDb()) ? this.gateDb() : null));
   /** Gain applied to the microphone before the gate, in percent. */
   readonly micVolume = persisted('micVolume', 100);
   /** The recording setup was offered once after joining; it is not offered again unasked. */

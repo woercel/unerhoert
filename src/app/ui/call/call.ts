@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -13,8 +12,10 @@ import { I18n } from '../../core/i18n/language';
 import { CLOCK_WARN_S } from '../../core/net/clock';
 import { RoomService } from '../../core/net/room';
 import { Settings } from '../../core/settings';
-import { ConfirmData, ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { Feedback } from '../feedback';
 import { ChannelCard, ChannelView } from './channel-card/channel-card';
+
+type Notice = { icon: string; key: string; params?: Record<string, number> };
 
 @Component({
   selector: 'app-call',
@@ -35,21 +36,30 @@ export class Call {
   protected readonly audio = inject(AudioEngine);
   protected readonly hotkey = inject(MuteHotkey);
   private readonly settings = inject(Settings);
-  private readonly dialog = inject(MatDialog);
+  private readonly feedback = inject(Feedback);
   private readonly i18n = inject(I18n);
 
   protected readonly selfName = computed(
     () => this.settings.name().trim() || this.i18n.text('peer.anonymous'),
   );
 
-  /** A clock this far off keeps some relays from passing on our connection requests. */
-  protected readonly clockWarning = computed(() => {
+  /** What currently keeps us from connecting to others. */
+  protected readonly notices = computed<Notice[]>(() => {
+    const notices: Notice[] = [];
+    if (this.room.offline()) notices.push({ icon: 'wifi_off', key: 'call.offline' });
+    else if (this.room.directBlocked()) {
+      notices.push({ icon: 'link_off', key: 'call.directBlocked' });
+    }
+    // A clock this far off keeps some relays from passing on our connection requests.
     const offset = this.room.clockOffset();
-    if (offset === null || Math.abs(offset) < CLOCK_WARN_S) return null;
-    return {
-      key: offset < 0 ? 'call.clockBehind' : 'call.clockAhead',
-      seconds: Math.round(Math.abs(offset)),
-    };
+    if (offset !== null && Math.abs(offset) >= CLOCK_WARN_S) {
+      notices.push({
+        icon: 'schedule',
+        key: offset < 0 ? 'call.clockBehind' : 'call.clockAhead',
+        params: { seconds: Math.round(Math.abs(offset)) },
+      });
+    }
+    return notices;
   });
 
   protected readonly muteLabel = computed(() =>
@@ -82,19 +92,14 @@ export class Call {
     this.audio.muted.update((muted) => !muted);
   }
 
-  protected deleteGroup(channel: ChannelView): void {
-    if (channel.count === 0) {
-      this.room.deleteGroup(channel.id);
-      return;
-    }
-    const data: ConfirmData = {
-      title: this.i18n.text('call.deleteTitle', { name: channel.name }),
-      message: this.i18n.text('call.deleteMessage'),
-      confirm: this.i18n.text('call.deleteConfirm'),
+  protected async deleteGroup(channel: ChannelView): Promise<void> {
+    const question = {
+      title: 'call.deleteTitle',
+      message: 'call.deleteMessage',
+      confirm: 'call.deleteConfirm',
     };
-    this.dialog
-      .open(ConfirmDialog, { data })
-      .afterClosed()
-      .subscribe((confirmed) => confirmed && this.room.deleteGroup(channel.id));
+    if (channel.count === 0 || (await this.feedback.confirm(question, { name: channel.name }))) {
+      this.room.deleteGroup(channel.id);
+    }
   }
 }

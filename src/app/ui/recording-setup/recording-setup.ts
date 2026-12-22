@@ -21,7 +21,7 @@ import {
   calibrate,
   hearsOutput,
 } from '../../core/audio/calibration';
-import { isGateEnabled, meterPercent } from '../../core/audio/levels';
+import { meterPercent } from '../../core/audio/levels';
 import { RoomService } from '../../core/net/room';
 import { Settings } from '../../core/settings';
 import { LevelMeter } from '../level-meter/level-meter';
@@ -97,7 +97,7 @@ export class RecordingSetup {
   protected readonly stepNumber = computed(() => this.measuring.indexOf(this.step()) + 1);
   protected readonly stepCount = this.measuring.length;
   protected readonly running = computed(() => this.stepNumber() > 0);
-  protected readonly gateEnabled = computed(() => isGateEnabled(this.settings.gateDb()));
+  protected readonly gateEnabled = computed(() => this.settings.activeGateDb() !== null);
   protected readonly gateMarker = computed(() => meterPercent(this.settings.gateDb()));
   /** Warnings to show, the speaker finding included. */
   protected readonly warnings = computed(() => {

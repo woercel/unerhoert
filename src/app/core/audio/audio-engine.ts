@@ -1,13 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Settings } from '../settings';
 import { Cue, playCue } from './cues';
-import {
-  MIC_VOLUME_MAX,
-  OUTPUT_VOLUME_MAX,
-  dbToLinear,
-  isGateEnabled,
-  percentToGain,
-} from './levels';
+import { MIC_VOLUME_MAX, OUTPUT_VOLUME_MAX, dbToLinear, percentToGain } from './levels';
 
 export type Playback = {
   readonly analyser: AnalyserNode;
@@ -66,9 +60,9 @@ export class AudioEngine {
 
   constructor() {
     effect(() => {
-      const db = this.settings.gateDb();
+      const db = this.settings.activeGateDb();
       if (!this.sendStream() || !this.gate || !this.context) return;
-      const threshold = isGateEnabled(db) ? dbToLinear(db) : 0;
+      const threshold = db === null ? 0 : dbToLinear(db);
       this.gate.parameters.get('threshold')?.setValueAtTime(threshold, this.context.currentTime);
     });
     effect(() => {

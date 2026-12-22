@@ -15,6 +15,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
+import { microphoneErrorKey } from '../../core/audio/microphone-error';
 import { RENDEZVOUS, Rendezvous, inviteHash, parseInvite, randomId } from '../../core/invite';
 import { isLastRoom } from '../../core/last-room';
 import { RoomService } from '../../core/net/room';
@@ -83,12 +84,8 @@ export class Lobby {
 }
 
 function joinError(error: unknown): JoinError {
-  if (error instanceof DOMException && error.name === 'NotAllowedError') {
-    return { key: 'join.micDenied' };
-  }
-  if (error instanceof DOMException && error.name === 'NotFoundError') {
-    return { key: 'join.micMissing' };
-  }
+  const key = microphoneErrorKey(error);
+  if (key) return { key };
   const detail = error instanceof Error ? error.message : String(error);
   return { key: 'join.failed', params: { detail } };
 }
