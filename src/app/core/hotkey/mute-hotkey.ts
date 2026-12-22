@@ -13,8 +13,13 @@ import {
   worksWhileTyping,
 } from './key-binding';
 
-const isTyping = (target: EventTarget | null) =>
-  target instanceof Element && !!target.closest('input, textarea, [contenteditable="true"]');
+/** Sliders and the like are inputs too, and keep the focus after use, but nobody types there. */
+const NOT_TYPED_INTO = ['range', 'checkbox', 'radio', 'button'];
+
+function isTyping(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement) return !NOT_TYPED_INTO.includes(target.type);
+  return target instanceof Element && !!target.closest('textarea, [contenteditable="true"]');
+}
 
 @Injectable({ providedIn: 'root' })
 export class MuteHotkey {
@@ -29,8 +34,14 @@ export class MuteHotkey {
 
   constructor() {
     const document = inject(DOCUMENT);
-    document.addEventListener('keydown', (event) => this.onKeyDown(event));
-    document.addEventListener('keyup', (event) => this.onKeyUp(event));
+    // In the capture phase, so menus and dialogs that keep their keys to themselves do not block it.
+    const options = { capture: true };
+    document.addEventListener('keydown', (event) => this.onKeyDown(event), options);
+    document.addEventListener('keyup', (event) => this.onKeyUp(event), options);
+    // Turning to something else gives up on a new key; otherwise the next one typed would be it.
+    const giveUp = () => this.capturing.set(false);
+    document.addEventListener('pointerdown', giveUp, options);
+    document.defaultView?.addEventListener('blur', giveUp);
   }
 
   startCapture(): void {
@@ -41,12 +52,15 @@ export class MuteHotkey {
   private onKeyDown(event: KeyboardEvent): void {
     if (this.capturing()) {
       event.preventDefault();
+      event.stopPropagation();
       if (event.key === 'Escape') this.capturing.set(false);
       else if (isModifierKey(event.key)) this.pendingModifier = event.code;
       else this.bind(bindingFromEvent(event));
       return;
     }
 
+    // The recording setup asks for typing, and nothing is sent meanwhile anyway.
+    if (this.audio.holdBack()) return;
     const binding = this.settings.muteKey();
     if (this.room.status() !== 'joined' || event.repeat || !matchesBinding(binding, event)) return;
     if (isTyping(event.target) && !worksWhileTyping(binding)) return;
