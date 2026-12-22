@@ -1,6 +1,7 @@
-export const METER_FLOOR_DB = -70;
+const METER_FLOOR_DB = -70;
 export const METER_CEIL_DB = -6;
-export const GATE_OFF_DB = -70;
+/** The threshold is set right on the meter; at its lower end the gate is off. */
+export const GATE_OFF_DB = METER_FLOOR_DB;
 /**
  * Anything above this counts as talking: whatever arrives from someone, however quiet. A closed
  * gate or mute sends silence, which stays far below; the line sits just under the smallest
@@ -12,6 +13,8 @@ export const SPEAKING_HOLD_MS = 300;
 export const MIC_VOLUME_MAX = 200;
 /** The master output volume goes up to this, in percent. */
 export const OUTPUT_VOLUME_MAX = 200;
+/** Each person's volume goes up to this, in percent. */
+export const PEER_VOLUME_MAX = 200;
 
 /** Percent to linear gain, clamped to `[0, max]`; a broken stored value falls back to 1. */
 export const percentToGain = (percent: number, max: number): number =>

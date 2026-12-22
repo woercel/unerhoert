@@ -18,6 +18,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { RENDEZVOUS, Rendezvous, inviteHash, parseInvite, randomId } from '../../core/invite';
 import { isLastRoom } from '../../core/last-room';
 import { RoomService } from '../../core/net/room';
+import { NAME_MAX_LENGTH } from '../../core/net/roster';
 import { Settings } from '../../core/settings';
 import { DirectLinks } from '../direct-links/direct-links';
 import { Logo } from '../logo/logo';
@@ -55,6 +56,7 @@ export class Lobby {
   protected readonly via = signal<Rendezvous>(this.parsed.via ?? 'nostr');
   protected readonly joining = computed(() => this.room.status() === 'joining');
   protected readonly error = signal<JoinError | null>(null);
+  protected readonly nameMaxLength = NAME_MAX_LENGTH;
   protected readonly rendezvous = RENDEZVOUS;
   protected readonly setup = inject(RecordingSetupLauncher);
 

@@ -23,7 +23,15 @@ import { directConnectionsBlocked } from './connectivity';
 import { formatRelayStatus, installRelaySocketPatches, takeRelayStatus } from './relay-sockets';
 import { installRemoteSdpPatches } from './remote-sdp';
 import { PeerStats, StatsSample, readPeerStats } from './peer-stats';
-import { ExpectedPeer, RosterEntry, dropStale, expectFrom, lostTwin, rosterFor } from './roster';
+import {
+  ExpectedPeer,
+  NAME_MAX_LENGTH,
+  RosterEntry,
+  dropStale,
+  expectFrom,
+  lostTwin,
+  rosterFor,
+} from './roster';
 
 const APP_ID = 'hifi-p2p-voice/v1';
 const STATS_INTERVAL_MS = 1000;
@@ -486,7 +494,7 @@ export class RoomService {
       };
       this.channelState.update((state) => applyChannelMessage(state, { op: 'create', channel }));
     }
-    const name = String(info.name ?? '').slice(0, 32) || null;
+    const name = String(info.name ?? '').slice(0, NAME_MAX_LENGTH) || null;
     const patch: Partial<Peer> & Pick<Peer, 'channel'> = {
       name,
       muted: Boolean(info.muted),

@@ -11,7 +11,10 @@ Live: https://woercel.github.io/p2p-voice/
 - Rooms via invite link (room name, password and connection method are encoded in one token in the URL hash)
 - Lobby plus channels that anyone can create and delete; audio only flows within a channel
 - Voice threshold (noise gate in an AudioWorklet), headphone mode without browser filters
-- Speaking indicator, per-person volume, connection stats
+- Guided recording setup that measures the microphone and picks volume and threshold
+- Speaking indicator, per-person volume, connection stats, removing someone from the room
+- Notices when a VPN extension or a wrong clock gets in the way of connections, and a connection log
+  to copy or save for finding out why something did not work
 - Configurable mute key, German and English, light/dark/system theme
 
 ## Development
@@ -35,8 +38,8 @@ the two files differ in keys or placeholders.
 ## Structure
 
 ```
-src/app/core/        services and pure logic (audio, network, channels, hotkey, i18n, theme)
-src/app/ui/          components (lobby, call, channel card, peer tile, level meter …)
+src/app/core/        services and pure logic (audio, network, channels, diagnostics, hotkey, i18n, theme)
+src/app/ui/          components (lobby, call, channel card, peer tile, recording setup …)
 public/worklets/     noise gate AudioWorklet
 public/i18n/         English and German translations
 ```

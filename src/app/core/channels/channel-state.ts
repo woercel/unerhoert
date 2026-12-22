@@ -19,7 +19,7 @@ function sanitizeId(value: unknown): string | null {
     : null;
 }
 
-export function sanitizeChannel(value: unknown): Channel | null {
+function sanitizeChannel(value: unknown): Channel | null {
   if (!value || typeof value !== 'object') return null;
   const candidate = value as Partial<Channel>;
   const id = sanitizeId(candidate.id);

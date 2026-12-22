@@ -5,7 +5,6 @@ import {
   flushLog,
   formatLog,
   log,
-  logEntries,
 } from './log';
 
 describe('log', () => {
@@ -16,7 +15,7 @@ describe('log', () => {
 
   it('keeps only the newest entries', () => {
     for (let i = 0; i < LOG_MAX_ENTRIES + 5; i++) log('test', `entry ${i}`);
-    const entries = logEntries();
+    const entries = flushLog();
     expect(entries.length).toBe(LOG_MAX_ENTRIES);
     expect(entries[0].msg).toBe('entry 5');
   });
@@ -24,7 +23,7 @@ describe('log', () => {
   it('keeps what another tab saved in the meantime', () => {
     log('test', 'mine');
     localStorage.setItem('p2pv.log', JSON.stringify([{ t: 1, tag: 'other', msg: 'theirs' }]));
-    expect(logEntries().map((entry) => entry.msg)).toEqual(['theirs', 'mine']);
+    expect(flushLog().map((entry) => entry.msg)).toEqual(['theirs', 'mine']);
   });
 
   it('is saved so it survives a reload', () => {

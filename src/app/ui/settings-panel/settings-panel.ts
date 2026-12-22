@@ -19,11 +19,12 @@ import {
   OUTPUT_VOLUME_MAX,
   isGateEnabled,
 } from '../../core/audio/levels';
-import { formatLog, logEntries } from '../../core/diagnostics/log';
+import { flushLog, formatLog } from '../../core/diagnostics/log';
 import { MuteHotkey } from '../../core/hotkey/mute-hotkey';
 import { I18n, Language } from '../../core/i18n/language';
 import { formatRelayStatus, takeRelayStatus } from '../../core/net/relay-sockets';
 import { RoomService } from '../../core/net/room';
+import { NAME_MAX_LENGTH } from '../../core/net/roster';
 import { BITRATES, Settings, ThemeMode } from '../../core/settings';
 import { LevelMeter } from '../level-meter/level-meter';
 import { RecordingSetupLauncher } from '../recording-setup/recording-setup-launcher';
@@ -75,6 +76,7 @@ export class SettingsPanel {
   }));
 
   protected readonly joined = computed(() => this.room.status() !== 'idle');
+  protected readonly nameMaxLength = NAME_MAX_LENGTH;
   protected readonly micVolumeMax = MIC_VOLUME_MAX;
   protected readonly outputVolumeMax = OUTPUT_VOLUME_MAX;
   protected readonly gateOffDb = GATE_OFF_DB;
@@ -116,7 +118,7 @@ export class SettingsPanel {
   /** The log with what helps reading it: when, which browser, how far off the clock is. */
   private logText(): string {
     const offset = this.room.clockOffset();
-    return formatLog(logEntries(), [
+    return formatLog(flushLog(), [
       `P2P Voice log, exported ${new Date().toString()}`,
       `Page: ${location.origin}${location.pathname}`,
       `Browser: ${navigator.userAgent}`,

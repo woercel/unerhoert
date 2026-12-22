@@ -43,10 +43,6 @@ export function flushLog(): readonly LogEntry[] {
   return all;
 }
 
-export function logEntries(): readonly LogEntry[] {
-  return flushLog();
-}
-
 export function clearLog(): void {
   clearTimeout(saveTimer);
   saveTimer = undefined;
@@ -57,7 +53,7 @@ export function clearLog(): void {
 const pad = (value: number, length = 2) => String(value).padStart(length, '0');
 
 /** Local time with milliseconds, so logs from several people can be laid side by side. */
-export function formatTime(t: number): string {
+function formatTime(t: number): string {
   const d = new Date(t);
   return (
     `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
@@ -88,7 +84,9 @@ let captured = false;
 
 /**
  * Library warnings (Trystero reports relay trouble this way) and uncaught errors go into the
- * log as well as the console. Pending entries are saved when the page goes away.
+ * log as well as the console. Angular's own listeners for uncaught errors are left out of the
+ * app config, they would put every error in here twice. Pending entries are saved when the page
+ * goes away.
  */
 export function installLogCapture(): void {
   if (captured || typeof window === 'undefined') return;

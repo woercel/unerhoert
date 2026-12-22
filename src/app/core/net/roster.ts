@@ -1,3 +1,6 @@
+/** Longer names are cut, in the input as well as when they arrive from others. */
+export const NAME_MAX_LENGTH = 32;
+
 /** A peer someone else in the room is already connected to. */
 export type RosterEntry = { id: string; name: string; muted: boolean; channel: string };
 
@@ -62,5 +65,5 @@ function readEntry(entry: unknown): RosterEntry | null {
   if (typeof id !== 'string' || !id || typeof name !== 'string' || typeof channel !== 'string') {
     return null;
   }
-  return { id, name: name.slice(0, 32), muted: Boolean(muted), channel };
+  return { id, name: name.slice(0, NAME_MAX_LENGTH), muted: Boolean(muted), channel };
 }

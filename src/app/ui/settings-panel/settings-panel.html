@@ -8,7 +8,7 @@
 <section>
   <mat-form-field>
     <mat-label>{{ 'lobby.name' | translate }}</mat-label>
-    <input matInput maxlength="32" [(ngModel)]="settings.name" />
+    <input matInput [maxlength]="nameMaxLength" [(ngModel)]="settings.name" />
   </mat-form-field>
 
   <mat-form-field>

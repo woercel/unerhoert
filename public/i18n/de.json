@@ -76,7 +76,6 @@
     "gate": "Sprachschwelle",
     "gateTooltip": "Unter diesem Pegel wird nichts gesendet",
     "gateOff": "Aus",
-    "gateOffShort": "aus",
     "muteKey": "Stumm-Taste",
     "pressKey": "Taste drücken… (Esc bricht ab)",
     "leave": "Verlassen"

@@ -76,7 +76,6 @@
     "gate": "Voice threshold",
     "gateTooltip": "Nothing below this level is sent",
     "gateOff": "Off",
-    "gateOffShort": "off",
     "muteKey": "Mute key",
     "pressKey": "Press a key… (Esc cancels)",
     "leave": "Leave"

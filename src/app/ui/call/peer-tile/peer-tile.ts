@@ -16,6 +16,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe } from '@ngx-translate/core';
+import { PEER_VOLUME_MAX } from '../../../core/audio/levels';
 import { I18n } from '../../../core/i18n/language';
 import { Peer, RoomService } from '../../../core/net/room';
 import { PeerStats, Route } from '../../../core/net/peer-stats';
@@ -45,6 +46,7 @@ export class PeerTile {
   private readonly i18n = inject(I18n);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  protected readonly volumeMax = PEER_VOLUME_MAX;
   protected readonly speaking = computed(() => this.room.speakingPeers().has(this.peer().id));
 
   constructor() {
