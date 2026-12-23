@@ -1,4 +1,4 @@
-# P2P Voice
+# Unerhört
 
 Voice chat that runs directly between browsers: no accounts, no installation, no voice server.
 You open a room, share the link and talk, in stereo with up to 510 kbit/s.

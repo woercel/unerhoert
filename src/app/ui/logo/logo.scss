@@ -10,32 +10,47 @@ svg {
   height: 100%;
 }
 
-.tile {
-  fill: var(--mat-sys-primary);
+.mouth {
+  fill: none;
+  stroke: var(--mat-sys-primary);
+  stroke-width: 28;
 }
 
-.bar {
-  fill: var(--mat-sys-on-primary);
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scaleY(var(--scale));
+.quote {
+  fill: var(--quote);
 }
 
-:host(.animated) .bar {
-  animation: talk 900ms ease-in-out infinite alternate;
-}
-
-@keyframes talk {
-  from {
-    transform: scaleY(calc(var(--scale) * 0.4));
+:host(.animated) {
+  .mouth {
+    animation: talk 450ms ease-in-out infinite alternate;
   }
+
+  .quote {
+    animation: hop 450ms ease-in-out infinite alternate;
+  }
+
+  g:last-child .quote {
+    animation-delay: 150ms;
+  }
+}
+
+// The mouth opens and closes, its outer edge stays where it is.
+@keyframes talk {
   to {
-    transform: scaleY(1);
+    r: 40px;
+    stroke-width: 40;
+  }
+}
+
+@keyframes hop {
+  to {
+    transform: translateY(8px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :host(.animated) .bar {
+  :host(.animated) .mouth,
+  :host(.animated) .quote {
     animation: none;
   }
 }

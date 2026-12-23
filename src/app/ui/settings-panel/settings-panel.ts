@@ -105,7 +105,7 @@ export class SettingsPanel {
     const url = URL.createObjectURL(new Blob([this.logText()], { type: 'text/plain' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `p2p-voice-log-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.txt`;
+    link.download = `unerhoert-log-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.txt`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -114,7 +114,7 @@ export class SettingsPanel {
   private logText(): string {
     const offset = this.room.clockOffset();
     return formatLog(flushLog(), [
-      `P2P Voice log, exported ${new Date().toString()}`,
+      `Unerhört log, exported ${new Date().toString()}`,
       `Page: ${location.origin}${location.pathname}`,
       `Browser: ${navigator.userAgent}`,
       `Time zone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}`,

@@ -1,4 +1,7 @@
-<app-logo [animated]="joining()" />
+<div class="brand">
+  <app-logo [animated]="joining()" />
+  <span>Unerhört</span>
+</div>
 
 <h1>{{ (invited() ? 'lobby.invitedTitle' : 'lobby.title') | translate }}</h1>
 <app-direct-links />

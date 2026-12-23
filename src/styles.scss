@@ -1,6 +1,8 @@
 @use '@angular/material' as mat;
 
 html {
+  --quote: light-dark(#f5bd3d, #ffd166);
+
   color-scheme: light dark;
   @include mat.theme(
     (

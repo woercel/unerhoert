@@ -35,6 +35,10 @@ svg {
   fill: currentColor;
 }
 
+.ring {
+  fill: var(--mat-sys-primary);
+}
+
 image {
   image-rendering: pixelated;
 }

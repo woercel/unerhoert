@@ -1,22 +1,17 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
+/** One of the two quotation marks on the Ö, 38 wide and 63 high around its dot. */
+const QUOTE_MARK =
+  'M-19 8 a19 19 0 1 1 38 0 a19 19 0 1 1 -38 0z M-19 8 C-19 -18 -4 -32 14 -36 L18 -26 C6 -20 0 -12 0 0z';
+
+/** An Ö that speaks: its dots are quotation marks. */
 @Component({
   selector: 'app-logo',
   template: `
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <rect class="tile" width="48" height="48" rx="14" />
-      @for (bar of bars; track bar.x) {
-        <rect
-          class="bar"
-          [attr.x]="bar.x"
-          y="10"
-          width="4"
-          height="28"
-          rx="2"
-          [style.--scale]="bar.scale"
-          [style.animation-delay.ms]="bar.delay"
-        />
-      }
+    <svg viewBox="-99 -99 198 198" aria-hidden="true">
+      <circle class="mouth" cy="36" r="46" />
+      <g transform="translate(-31 -62)"><path class="quote" [attr.d]="quoteMark" /></g>
+      <g transform="translate(31 -62)"><path class="quote" [attr.d]="quoteMark" /></g>
     </svg>
   `,
   styleUrl: './logo.scss',
@@ -26,11 +21,5 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class Logo {
   readonly animated = input(false);
 
-  protected readonly bars = [
-    { x: 9, scale: 0.35, delay: 0 },
-    { x: 15.5, scale: 0.7, delay: 120 },
-    { x: 22, scale: 1, delay: 240 },
-    { x: 28.5, scale: 0.7, delay: 360 },
-    { x: 35, scale: 0.35, delay: 480 },
-  ];
+  protected readonly quoteMark = QUOTE_MARK;
 }

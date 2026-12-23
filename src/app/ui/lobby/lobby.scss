@@ -8,11 +8,23 @@
   text-align: center;
 }
 
-app-logo {
-  align-self: center;
-  width: 64px;
-  height: 64px;
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-bottom: 8px;
+  font:
+    800 48px/1 'Bricolage Grotesque',
+    Roboto,
+    sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--mat-sys-primary);
+
+  app-logo {
+    width: 72px;
+    height: 72px;
+    margin-left: -14px; // the Ö is narrower than its square
+  }
 }
 
 h1 {

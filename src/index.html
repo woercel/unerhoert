@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>P2P Voice</title>
+    <title>Unerhört</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
@@ -11,8 +11,8 @@
     />
     <!-- Link previews. No og:url: some services would link to it and lose the invite after the #. -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="P2P Voice" />
-    <meta property="og:title" content="P2P Voice" />
+    <meta property="og:site_name" content="Unerhört" />
+    <meta property="og:title" content="Unerhört" />
     <meta
       property="og:description"
       content="Voice chat, browser to browser. No accounts, no data harvesting."
@@ -23,7 +23,7 @@
     <meta property="og:image:height" content="640" />
     <meta property="og:image:alt" content="Three people talking directly to each other" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
@@ -32,6 +32,11 @@
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block"
+    />
+    <!-- Only the letters of the name. -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@96,800&text=Unerh%C3%B6rt&display=block"
     />
     <script>
       try {
@@ -42,9 +47,9 @@
     </script>
     <style>
       #splash {
-        --splash-bg: light-dark(#f4fbf4, #0f1511);
-        --splash-tile: light-dark(#006d3b, #7ddba0);
-        --splash-bar: light-dark(#ffffff, #00391c);
+        --splash-bg: light-dark(#f9faf4, #111411);
+        --splash-mouth: light-dark(#006d33, #00e472);
+        --splash-quote: light-dark(#f5bd3d, #ffd166);
         position: fixed;
         inset: 0;
         z-index: 1000;
@@ -53,12 +58,13 @@
         justify-items: center;
         gap: 20px;
         background: var(--splash-bg);
-        color: var(--splash-tile);
+        color: var(--splash-mouth);
         font:
-          500 22px/1 Roboto,
+          800 40px/1 'Bricolage Grotesque',
+          Roboto,
           system-ui,
           sans-serif;
-        letter-spacing: 0.02em;
+        letter-spacing: -0.02em;
         transition:
           opacity 400ms ease,
           visibility 400ms;
@@ -71,32 +77,31 @@
         visibility: hidden;
       }
       #splash svg {
-        width: 96px;
-        height: 96px;
+        width: 128px;
+        height: 128px;
         overflow: visible;
       }
       #splash .ring {
         fill: none;
-        stroke: var(--splash-tile);
-        stroke-width: 2;
+        stroke: var(--splash-mouth);
+        stroke-width: 5;
+        transform-box: fill-box;
         transform-origin: center;
         animation: splash-ring 1.6s ease-out infinite;
       }
-      #splash .tile {
-        fill: var(--splash-tile);
+      #splash .mouth {
+        fill: none;
+        stroke: var(--splash-mouth);
+        stroke-width: 28;
+        animation: splash-talk 450ms ease-in-out infinite alternate;
       }
-      #splash .bar {
-        fill: var(--splash-bar);
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: splash-talk 900ms ease-in-out infinite alternate;
+      #splash .quote {
+        fill: var(--splash-quote);
       }
       @keyframes splash-talk {
-        from {
-          transform: scaleY(0.2);
-        }
         to {
-          transform: scaleY(1);
+          r: 40px;
+          stroke-width: 40;
         }
       }
       @keyframes splash-ring {
@@ -110,7 +115,7 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        #splash .bar,
+        #splash .mouth,
         #splash .ring {
           animation: none;
         }
@@ -119,48 +124,23 @@
   </head>
   <body>
     <div id="splash" aria-hidden="true">
-      <svg viewBox="0 0 48 48">
-        <rect class="ring" width="48" height="48" rx="14" />
-        <rect class="tile" width="48" height="48" rx="14" />
-        <rect class="bar" x="9" y="19" width="4" height="10" rx="2" style="animation-delay: 0ms" />
-        <rect
-          class="bar"
-          x="15.5"
-          y="14"
-          width="4"
-          height="20"
-          rx="2"
-          style="animation-delay: 120ms"
-        />
-        <rect
-          class="bar"
-          x="22"
-          y="10"
-          width="4"
-          height="28"
-          rx="2"
-          style="animation-delay: 240ms"
-        />
-        <rect
-          class="bar"
-          x="28.5"
-          y="14"
-          width="4"
-          height="20"
-          rx="2"
-          style="animation-delay: 360ms"
-        />
-        <rect
-          class="bar"
-          x="35"
-          y="19"
-          width="4"
-          height="10"
-          rx="2"
-          style="animation-delay: 480ms"
-        />
+      <svg viewBox="-99 -99 198 198">
+        <circle class="ring" cy="36" r="60" />
+        <circle class="mouth" cy="36" r="46" />
+        <g transform="translate(-31 -62)">
+          <path
+            class="quote"
+            d="M-19 8 a19 19 0 1 1 38 0 a19 19 0 1 1 -38 0z M-19 8 C-19 -18 -4 -32 14 -36 L18 -26 C6 -20 0 -12 0 0z"
+          />
+        </g>
+        <g transform="translate(31 -62)">
+          <path
+            class="quote"
+            d="M-19 8 a19 19 0 1 1 38 0 a19 19 0 1 1 -38 0z M-19 8 C-19 -18 -4 -32 14 -36 L18 -26 C6 -20 0 -12 0 0z"
+          />
+        </g>
       </svg>
-      <span>P2P Voice</span>
+      <span>Unerhört</span>
     </div>
     <app-root></app-root>
   </body>

@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { avatarUri } from '../../core/avatar';
 
 const RADIUS = 38;
+const RING_WIDTH = 9;
+const OUTER_RADIUS = RADIUS + RING_WIDTH;
 const AVATAR_SIZE = 64;
 const BAR_GAP = 7;
 const BAR_SPACING = 7.5;
@@ -9,8 +11,8 @@ const BAR_MAX_HEIGHT = 44;
 
 const PEERS = [
   { x: 150, y: 42, seed: 'c' },
-  { x: 258, y: 156, seed: 'Benni' },
-  { x: 42, y: 156, seed: 'Alex' },
+  { x: 253, y: 160, seed: 'Benni' },
+  { x: 47, y: 160, seed: 'Alex' },
 ];
 
 /** Uneven like speech, small at both ends. Fixed, so it looks the same every time. */
@@ -26,7 +28,7 @@ function linkBetween(index: number) {
   const from = PEERS[index];
   const to = PEERS[next];
   const [dx, dy] = [to.x - from.x, to.y - from.y];
-  const start = RADIUS + BAR_GAP;
+  const start = OUTER_RADIUS + BAR_GAP;
   const span = Math.hypot(dx, dy) - 2 * start;
   const steps = Math.round(span / BAR_SPACING);
   return {
@@ -46,7 +48,7 @@ function linkBetween(index: number) {
 @Component({
   selector: 'app-direct-links',
   template: `
-    <svg viewBox="0 0 300 198" aria-hidden="true">
+    <svg viewBox="0 -5 300 212" aria-hidden="true">
       @for (link of links; track $index) {
         <g [attr.transform]="link.transform" [style.--from]="link.from" [style.--to]="link.to">
           @for (bar of link.bars; track $index) {
@@ -73,9 +75,10 @@ function linkBetween(index: number) {
             class="halo"
             [attr.cx]="peer.x"
             [attr.cy]="peer.y"
-            [attr.r]="radius"
+            [attr.r]="outerRadius"
             [style.animation-delay.ms]="$index * 1000"
           />
+          <circle class="ring" [attr.cx]="peer.x" [attr.cy]="peer.y" [attr.r]="outerRadius" />
           <circle class="seat" [attr.cx]="peer.x" [attr.cy]="peer.y" [attr.r]="radius" />
           <image
             clip-path="url(#direct-links-seat)"
@@ -94,6 +97,7 @@ function linkBetween(index: number) {
 })
 export class DirectLinks {
   protected readonly radius = RADIUS;
+  protected readonly outerRadius = OUTER_RADIUS;
   protected readonly avatarSize = AVATAR_SIZE;
   protected readonly links = PEERS.map((_, index) => linkBetween(index));
   protected readonly peers = PEERS.map((peer, index) => ({
