@@ -9,11 +9,10 @@ describe('invite', () => {
     expect(parseInvite(`#${hash}`)).toEqual({ ...invite, testTone: false });
   });
 
-  it('spells the domain with its ö and leaves other addresses alone', () => {
+  it('spells the domain without the ö and leaves other addresses alone', () => {
     const invite = { room: 'r', password: 'p', via: 'nostr' as const };
     const link = inviteLink(invite, { origin: 'https://xn--unerhrt-e1a.app', pathname: '/' });
-    expect(link).toBe(`https://unerhört.app/#${inviteHash(invite)}`);
-    expect(new URL(link).host).toBe('xn--unerhrt-e1a.app');
+    expect(link).toBe(`https://unerhoert.app/#${inviteHash(invite)}`);
     expect(inviteLink(invite, { origin: 'http://localhost:4200', pathname: '/x/' })).toBe(
       `http://localhost:4200/x/#${inviteHash(invite)}`,
     );

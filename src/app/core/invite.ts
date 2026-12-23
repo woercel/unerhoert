@@ -84,8 +84,11 @@ export function inviteHash(invite: Invite): string {
   );
 }
 
-/** The address as people know it. Browsers only report the technical spelling of the ö. */
+/**
+ * Invites go out as unerhoert.app, which forwards to unerhört.app. Some messengers distrust domains
+ * with an umlaut: Signal shows neither a preview nor a link for them.
+ */
 export function inviteLink(invite: Invite, page: { origin: string; pathname: string }): string {
-  const origin = page.origin.replace('//xn--unerhrt-e1a.app', '//unerhört.app');
+  const origin = page.origin.replace('//xn--unerhrt-e1a.app', '//unerhoert.app');
   return `${origin}${page.pathname}#${inviteHash(invite)}`;
 }
