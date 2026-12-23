@@ -3,7 +3,7 @@
 Voice chat that runs directly between browsers: no accounts, no installation, no voice server.
 You open a room, share the link and talk, in stereo with up to 510 kbit/s.
 
-**[Open the app](https://woercel.github.io/p2p-voice/)**
+**[Open the app](https://unerhört.app/)**
 
 ## Getting started
 

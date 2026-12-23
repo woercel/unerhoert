@@ -83,3 +83,9 @@ export function inviteHash(invite: Invite): string {
     JSON.stringify([invite.room, invite.password, RENDEZVOUS.indexOf(invite.via)]),
   );
 }
+
+/** The address as people know it. Browsers only report the technical spelling of the ö. */
+export function inviteLink(invite: Invite, page: { origin: string; pathname: string }): string {
+  const origin = page.origin.replace('//xn--unerhrt-e1a.app', '//unerhört.app');
+  return `${origin}${page.pathname}#${inviteHash(invite)}`;
+}

@@ -1,4 +1,4 @@
-import { inviteHash, parseInvite, randomId, sameRoom } from './invite';
+import { inviteHash, inviteLink, parseInvite, randomId, sameRoom } from './invite';
 
 describe('invite', () => {
   it('round-trips through a single URL-safe token', () => {
@@ -7,6 +7,16 @@ describe('invite', () => {
     expect(hash).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(hash).not.toContain('raum');
     expect(parseInvite(`#${hash}`)).toEqual({ ...invite, testTone: false });
+  });
+
+  it('spells the domain with its ö and leaves other addresses alone', () => {
+    const invite = { room: 'r', password: 'p', via: 'nostr' as const };
+    const link = inviteLink(invite, { origin: 'https://xn--unerhrt-e1a.app', pathname: '/' });
+    expect(link).toBe(`https://unerhört.app/#${inviteHash(invite)}`);
+    expect(new URL(link).host).toBe('xn--unerhrt-e1a.app');
+    expect(inviteLink(invite, { origin: 'http://localhost:4200', pathname: '/x/' })).toBe(
+      `http://localhost:4200/x/#${inviteHash(invite)}`,
+    );
   });
 
   it('keeps the test tone flag next to the token', () => {

@@ -29,12 +29,12 @@ jobs:
         run: npm run test:ci
 
       - name: Build
-        run: npm run build -- --base-href /${{ github.event.repository.name }}/
+        run: npm run build -- --base-href ./
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
-          path: dist/p2p-voice/browser
+          path: dist/unerhoert/browser
 
   deploy:
     needs: build

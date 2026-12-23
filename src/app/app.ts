@@ -19,7 +19,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AudioEngine } from './core/audio/audio-engine';
 import { MuteHotkey } from './core/hotkey/mute-hotkey';
 import { I18n } from './core/i18n/language';
-import { inviteHash, parseInvite, sameRoom } from './core/invite';
+import { inviteLink, parseInvite, sameRoom } from './core/invite';
 import { RoomService } from './core/net/room';
 import { Theme } from './core/theme';
 import { Call } from './ui/call/call';
@@ -67,7 +67,7 @@ export class App {
 
   protected readonly inviteLink = computed(() => {
     const invite = this.room.invite();
-    return invite ? `${location.origin}${location.pathname}#${inviteHash(invite)}` : '';
+    return invite ? inviteLink(invite, location) : '';
   });
 
   constructor() {
