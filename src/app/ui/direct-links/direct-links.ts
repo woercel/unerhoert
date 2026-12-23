@@ -1,63 +1,91 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { avatarUri } from '../../core/avatar';
 
-type Point = { x: number; y: number };
+const RADIUS = 38;
+const AVATAR_SIZE = 64;
+const BAR_GAP = 7;
+const BAR_SPACING = 7.5;
+const BAR_MAX_HEIGHT = 44;
 
-const PEERS: (Point & { seed: string; delay: number })[] = [
-  { x: 130, y: 26, seed: 'Mia', delay: 0 },
-  { x: 222, y: 100, seed: 'Ben', delay: 1000 },
-  { x: 38, y: 100, seed: 'Lea', delay: 2000 },
+const PEERS = [
+  { x: 150, y: 42, seed: 'c' },
+  { x: 258, y: 156, seed: 'Benni' },
+  { x: 42, y: 156, seed: 'Alex' },
 ];
 
-/**
- * Three people talking over direct links, with the uninvited listener in the middle crossed out:
- * nobody sits between them.
- */
+/** Uneven like speech, small at both ends. Fixed, so it looks the same every time. */
+function loudness(position: number, seed: number): number {
+  const syllables =
+    Math.abs(Math.sin(position * 7.3 + seed)) * 0.6 +
+    Math.abs(Math.sin(position * 17.1 + seed * 2.3)) * 0.4;
+  return 0.16 + 0.84 * syllables * Math.sin(Math.PI * position) ** 0.7;
+}
+
+function linkBetween(index: number) {
+  const next = (index + 1) % PEERS.length;
+  const from = PEERS[index];
+  const to = PEERS[next];
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const start = RADIUS + BAR_GAP;
+  const span = Math.hypot(dx, dy) - 2 * start;
+  const steps = Math.round(span / BAR_SPACING);
+  return {
+    transform: `translate(${from.x} ${from.y}) rotate(${(Math.atan2(dy, dx) * 180) / Math.PI})`,
+    from: `var(--voice-${index})`,
+    to: `var(--voice-${next})`,
+    bars: Array.from({ length: steps + 1 }, (_, i) => ({
+      x: start + (span * i) / steps,
+      height: BAR_MAX_HEIGHT * loudness(i / steps, index * 1.7 + 0.6),
+      mix: `${(100 * i) / steps}%`,
+      delay: i * 90,
+    })),
+  };
+}
+
+/** Three people talking over direct links: their voices flow from one to the other. */
 @Component({
   selector: 'app-direct-links',
   template: `
-    <svg viewBox="0 0 260 128" aria-hidden="true">
+    <svg viewBox="0 0 300 198" aria-hidden="true">
       @for (link of links; track $index) {
-        <line
-          class="link"
-          [attr.x1]="link.from.x"
-          [attr.y1]="link.from.y"
-          [attr.x2]="link.to.x"
-          [attr.y2]="link.to.y"
-        />
-        <line
-          class="flow"
-          [class.reverse]="link.reverse"
-          [attr.x1]="link.from.x"
-          [attr.y1]="link.from.y"
-          [attr.x2]="link.to.x"
-          [attr.y2]="link.to.y"
-        />
+        <g [attr.transform]="link.transform" [style.--from]="link.from" [style.--to]="link.to">
+          @for (bar of link.bars; track $index) {
+            <rect
+              class="bar"
+              [attr.x]="bar.x - 2"
+              [attr.y]="-bar.height / 2"
+              width="4"
+              [attr.height]="bar.height"
+              rx="2"
+              [style.--mix]="bar.mix"
+              [style.animation-delay.ms]="bar.delay"
+            />
+          }
+        </g>
       }
 
-      <g class="nobody">
-        <circle class="head" cx="130" cy="68" r="5.5" />
-        <path class="body" d="M119.5 86 a10.5 10.5 0 0 1 21 0" />
-        <circle class="forbidden" cx="130" cy="74" r="17" />
-        <line class="forbidden" x1="118" y1="62" x2="142" y2="86" />
-      </g>
-
+      <clipPath id="direct-links-seat" clipPathUnits="objectBoundingBox">
+        <path [attr.d]="seatClip" />
+      </clipPath>
       @for (peer of peers; track peer.seed) {
-        <circle
-          class="halo"
-          [attr.cx]="peer.x"
-          [attr.cy]="peer.y"
-          r="20"
-          [style.animation-delay.ms]="peer.delay"
-        />
-        <circle class="seat" [attr.cx]="peer.x" [attr.cy]="peer.y" r="20" />
-        <image
-          [attr.href]="peer.avatar"
-          [attr.x]="peer.x - 14"
-          [attr.y]="peer.y - 14"
-          width="28"
-          height="28"
-        />
+        <g [style.color]="peer.color">
+          <circle
+            class="halo"
+            [attr.cx]="peer.x"
+            [attr.cy]="peer.y"
+            [attr.r]="radius"
+            [style.animation-delay.ms]="$index * 1000"
+          />
+          <circle class="seat" [attr.cx]="peer.x" [attr.cy]="peer.y" [attr.r]="radius" />
+          <image
+            clip-path="url(#direct-links-seat)"
+            [attr.href]="peer.avatar"
+            [attr.x]="peer.x - avatarSize / 2"
+            [attr.y]="peer.y + radius - avatarSize"
+            [attr.width]="avatarSize"
+            [attr.height]="avatarSize"
+          />
+        </g>
       }
     </svg>
   `,
@@ -65,11 +93,18 @@ const PEERS: (Point & { seed: string; delay: number })[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DirectLinks {
-  protected readonly peers = PEERS.map((peer) => ({ ...peer, avatar: avatarUri(peer.seed) }));
-
-  protected readonly links = PEERS.map((from, i) => ({
-    from,
-    to: PEERS[(i + 1) % PEERS.length],
-    reverse: i % 2 === 1,
+  protected readonly radius = RADIUS;
+  protected readonly avatarSize = AVATAR_SIZE;
+  protected readonly links = PEERS.map((_, index) => linkBetween(index));
+  protected readonly peers = PEERS.map((peer, index) => ({
+    ...peer,
+    avatar: avatarUri(peer.seed),
+    color: `var(--voice-${index})`,
   }));
+
+  /** The seat's circle as seen from the avatar, which stands on its lower edge. */
+  protected readonly seatClip = (() => {
+    const r = RADIUS / AVATAR_SIZE;
+    return `M${0.5 - r} ${1 - r} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  })();
 }

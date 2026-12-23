@@ -1,7 +1,11 @@
 :host {
+  --voice-0: light-dark(#5cc78d, #7ddba0);
+  --voice-1: light-dark(#62aaf2, #7abeff);
+  --voice-2: light-dark(#f5bd3d, #ffd166);
+
   display: block;
   width: 100%;
-  max-width: 260px;
+  max-width: 300px;
   margin: 0 auto;
 }
 
@@ -12,52 +16,23 @@ svg {
   overflow: visible;
 }
 
-.link {
-  stroke: var(--mat-sys-primary);
-  stroke-opacity: 0.25;
-  stroke-width: 2;
+// Same rounded bars as in the logo. Each starts a little after the one before, so the voice travels.
+.bar {
+  fill: color-mix(in srgb, var(--to) var(--mix), var(--from));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: talk 700ms ease-in-out infinite alternate;
 }
 
-// Voice flowing along each link. One dash period is 8, so moving by 16 loops seamlessly.
-.flow {
-  stroke: var(--mat-sys-primary);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 0.1 7.9;
-  animation: flow 1.2s linear infinite;
-
-  &.reverse {
-    animation-direction: reverse;
-  }
-}
-
-@keyframes flow {
+@keyframes talk {
   to {
-    stroke-dashoffset: -16;
+    transform: scaleY(0.5);
   }
 }
 
-.nobody {
-  fill: none;
-  stroke-linecap: round;
-
-  .head,
-  .body {
-    stroke: var(--mat-sys-on-surface-variant);
-    stroke-width: 1.8;
-    stroke-dasharray: 2.5 2.5;
-  }
-
-  .forbidden {
-    stroke: var(--mat-sys-error);
-    stroke-width: 2.5;
-  }
-}
-
-.seat {
-  fill: var(--mat-sys-surface-container-high);
-  stroke: var(--mat-sys-primary);
-  stroke-width: 2;
+.seat,
+.halo {
+  fill: currentColor;
 }
 
 image {
@@ -66,7 +41,6 @@ image {
 
 // Each person takes a turn speaking.
 .halo {
-  fill: var(--mat-sys-primary);
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
@@ -81,12 +55,12 @@ image {
   30%,
   100% {
     opacity: 0;
-    transform: scale(1.45);
+    transform: scale(1.25);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flow,
+  .bar,
   .halo {
     animation: none;
   }
