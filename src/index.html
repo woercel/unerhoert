@@ -25,20 +25,8 @@
     <meta property="og:image:alt" content="Three people talking directly to each other" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap"
-    />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block"
-    />
-    <!-- Only the letters of the name. -->
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@96,800&text=Unerh%C3%B6rt&display=block"
-    />
+    <!-- Fonts come from this server, so that opening the page tells no one else about it. -->
+    <link rel="preload" href="fonts/unerhoert.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       try {
         const theme = JSON.parse(localStorage.getItem('p2pv.theme'));
@@ -47,6 +35,13 @@
       } catch {}
     </script>
     <style>
+      /* Only the letters of the name, at the optical size 96. */
+      @font-face {
+        font-family: 'Bricolage Grotesque';
+        font-weight: 800;
+        font-display: block;
+        src: url('fonts/unerhoert.woff2') format('woff2');
+      }
       #splash {
         --splash-bg: light-dark(#f9faf4, #111411);
         --splash-mouth: light-dark(#006d33, #00e472);
