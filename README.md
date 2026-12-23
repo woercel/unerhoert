@@ -122,3 +122,7 @@ files differ in keys or placeholders.
 
 Every push to `main` runs the tests and the build, then deploys to GitHub Pages. Pull requests are
 tested and built but not deployed. See [`ci.yml`](.github/workflows/ci.yml).
+
+## License
+
+[MIT](LICENSE)
