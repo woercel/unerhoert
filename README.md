@@ -118,6 +118,9 @@ Texts are in `public/i18n/en.json` and `public/i18n/de.json`. Templates use the 
 from [ngx-translate](https://ngx-translate.org/), code uses `I18n.text()`. A test fails if the two
 files differ in keys or placeholders.
 
+The privacy policy is two static pages, `public/datenschutz.html` and `public/privacy.html`. Update
+both when the app starts to contact another service or to store something new.
+
 ### Deployment
 
 Every push to `main` runs the tests and the build, then deploys to GitHub Pages. Pull requests are

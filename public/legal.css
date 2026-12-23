@@ -1,0 +1,34 @@
+html {
+  color-scheme: light dark;
+}
+
+body {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+  background: light-dark(#f9faf4, #111411);
+  color: light-dark(#1a1c19, #e2e3dd);
+  font:
+    16px/1.6 system-ui,
+    sans-serif;
+  overflow-wrap: break-word;
+}
+
+nav {
+  display: flex;
+  justify-content: space-between;
+}
+
+a {
+  color: light-dark(#006d33, #00e472);
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+}
+
+h2 {
+  margin-top: 2em;
+  font-size: 1.25rem;
+}

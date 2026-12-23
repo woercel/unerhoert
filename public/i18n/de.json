@@ -99,6 +99,10 @@
     "copied": "Protokoll kopiert",
     "copyFailed": "Kopieren hat nicht geklappt, speicher es stattdessen."
   },
+  "privacy": {
+    "title": "Datenschutz",
+    "page": "datenschutz.html"
+  },
   "dialog": {
     "cancel": "Abbrechen"
   },

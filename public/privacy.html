@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Privacy – Unerhört</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="stylesheet" href="legal.css" />
+    <script>
+      try {
+        const theme = JSON.parse(localStorage.getItem('p2pv.theme'));
+        if (theme === 'light' || theme === 'dark')
+          document.documentElement.style.colorScheme = theme;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <nav>
+      <a href="./">To the app</a><a href="datenschutz.html" hreflang="de" lang="de">Deutsch</a>
+    </nav>
+    <main>
+      <h1>Privacy</h1>
+      <p>
+        Unerhört is a voice chat that runs directly between browsers. There are no accounts, no ads
+        and no analytics, and the app sets no cookies. It still cannot work without transferring
+        some data. This page explains who learns what.
+      </p>
+      <h2>Controller</h2>
+      <p>
+        woercel<br />Email:
+        <a href="mailto:kontakt@unerhoert.app">kontakt@unerhoert.app</a>
+      </p>
+      <h2>When you open the page</h2>
+      <p>
+        The page is hosted on GitHub Pages, a service of GitHub, Inc. (USA). So is the redirect from
+        unerhoert.app. To load it, your browser has to transmit your IP address and the usual
+        details such as the time, the requested file and the browser type. GitHub stores visitors'
+        IP addresses for security purposes. I have no access to those logs. For more, see
+        <a
+          href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+          >GitHub's privacy statement</a
+        >.
+      </p>
+      <p>
+        Fonts and icons come from the same server, not from Google. The part of an invite link after
+        the # contains the room name and password. Browsers do not send it to the server.
+      </p>
+      <h2>When you join a room</h2>
+      <p>
+        Only when you open a room, join one or automatically return to one after a reload does the
+        app contact other services:
+      </p>
+      <ul>
+        <li>
+          <strong>Finding each other:</strong> The app uses public servers that various operators
+          run independently of me. Depending on the connection method, these are Nostr relays (the
+          default), BitTorrent trackers or MQTT brokers. They see your IP address, an identifier
+          derived from the room and encrypted connection details. Audio and names do not pass
+          through them.
+        </li>
+        <li>
+          <strong>STUN servers:</strong> Servers run by Google and Cloudflare tell your browser the
+          address at which it can be reached on the internet. In doing so they see your IP address.
+          The privacy policies of <a href="https://policies.google.com/privacy?hl=en">Google</a> and
+          <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> apply.
+        </li>
+      </ul>
+      <h2>During a call</h2>
+      <p>
+        Your browser connects directly to everyone else in the room.
+        <strong>This means they can see your IP address.</strong> They also receive your name if you
+        enter one, your channel, whether you are muted, and your audio. Only people in the same
+        channel hear you. The transmission is encrypted and does not pass through a server of mine.
+        The app does not record calls. I cannot control what others do on their own devices.
+      </p>
+      <p>
+        The app only uses the microphone once you have allowed it in the browser. The measurements
+        of the recording setup stay on your device.
+      </p>
+      <h2>On your device</h2>
+      <p>The app stores a few things in your browser. None of them are sent to me:</p>
+      <ul>
+        <li>
+          <strong>Settings</strong> such as your name, language, theme, volumes and selected audio
+          devices
+        </li>
+        <li>
+          <strong>A connection log</strong> with times, connection events and names from the room.
+          It keeps the last 2000 entries at most and only leaves your device if you share it
+          yourself.
+        </li>
+        <li>
+          <strong>The current room</strong> with its password, so that you can return after a
+          reload. It is deleted when you leave, or otherwise when the tab is closed.
+        </li>
+      </ul>
+      <p>Settings and log remain until you clear the site data in your browser.</p>
+      <h2>When you write to me</h2>
+      <p>
+        I then receive your email address and the content of your message and use both only to reply
+        to you. The message passes through INWX (Germany) and arrives in a mailbox at Google
+        (Gmail). I delete it once the matter is settled, unless I have to keep it for legal reasons.
+      </p>
+      <h2>Legal basis</h2>
+      <p>
+        The processing is based on Art. 6(1)(f) GDPR. The legitimate interest is to provide the app
+        securely and to enable the calls you start yourself. Storing data on your device is
+        necessary for the functions you request (Section 25(2) no. 2 of the German TDDDG).
+      </p>
+      <h2>Transfers to other countries</h2>
+      <p>
+        GitHub, Google and Cloudflare may process data in the USA. The servers used for finding each
+        other are located in various countries, including outside the EU. The level of data
+        protection there may not be comparable. Without these connections the browsers cannot find
+        each other. If you do not want this, do not join a room.
+      </p>
+      <h2>Your rights</h2>
+      <p>
+        Under the GDPR you have the right of access, rectification, erasure, restriction of
+        processing and data portability.
+        <strong
+          >You can object to processing based on legitimate interests on grounds relating to your
+          particular situation.</strong
+        >
+        You can also complain to a data protection supervisory authority, for example where you
+        live. As I store no data about the use of the app myself, I can usually not link you to any
+        processing.
+      </p>
+      <p>
+        You do not have to provide any data, but the app does not work without the technical
+        connection data. There is no automated decision-making or profiling.
+      </p>
+      <p>Last updated: December 2026</p>
+    </main>
+  </body>
+</html>

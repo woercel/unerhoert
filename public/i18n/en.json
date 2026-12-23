@@ -99,6 +99,10 @@
     "copied": "Log copied",
     "copyFailed": "Copying did not work, save it instead."
   },
+  "privacy": {
+    "title": "Privacy",
+    "page": "privacy.html"
+  },
   "dialog": {
     "cancel": "Cancel"
   },
