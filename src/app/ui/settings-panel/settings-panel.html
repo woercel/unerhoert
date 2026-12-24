@@ -5,200 +5,245 @@
   </button>
 </div>
 
-<section>
-  <mat-form-field>
-    <mat-label>{{ 'lobby.name' | translate }}</mat-label>
-    <input matInput [maxlength]="nameMaxLength" [(ngModel)]="settings.name" />
-  </mat-form-field>
-
-  <mat-form-field>
-    <mat-label>{{ 'lobby.quality' | translate }}</mat-label>
-    <mat-select [(ngModel)]="settings.bitrate">
-      @for (option of bitrates; track option.value) {
-        <mat-option [value]="option.value">{{ option.key | translate: option.params }}</mat-option>
-      }
-    </mat-select>
-    @if (joined()) {
-      <mat-hint>{{ 'settings.qualityHint' | translate }}</mat-hint>
-    }
-  </mat-form-field>
-</section>
-
-<section>
-  @if (audio.canSelectOutput) {
-    <mat-form-field>
-      <mat-label>{{ 'devices.output' | translate }}</mat-label>
-      <mat-select [(ngModel)]="settings.outputId">
-        <mat-option value="">{{ 'devices.defaultOutput' | translate }}</mat-option>
-        @for (device of audio.outputs(); track device.deviceId) {
-          <mat-option [value]="device.deviceId">{{ device.label || device.deviceId }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+<nav mat-tab-nav-bar [tabPanel]="panel" [attr.aria-label]="'settings.title' | translate">
+  @for (item of tabs; track item.id) {
+    <button mat-tab-link [active]="tab() === item.id" (click)="openTab(item.id)">
+      <span class="tab">
+        <mat-icon>{{ item.icon }}</mat-icon>
+        {{ 'settings.tab.' + item.id | translate }}
+      </span>
+    </button>
   }
+</nav>
 
-  <div class="volume">
-    <div class="row">
-      <span class="label">{{ 'devices.outputVolume' | translate }}</span>
-      <span class="value">{{ settings.outputVolume() }} %</span>
-    </div>
-    <mat-slider min="0" [max]="outputVolumeMax" step="5">
-      <input
-        matSliderThumb
-        [(ngModel)]="settings.outputVolume"
-        [attr.aria-label]="'devices.outputVolume' | translate"
-        [attr.aria-valuetext]="settings.outputVolume() + ' %'"
-      />
-    </mat-slider>
-  </div>
+<mat-tab-nav-panel #panel>
+  @switch (tab()) {
+    @case ('sound') {
+      <section>
+        <div class="title">
+          <mat-icon>mic</mat-icon>
+          <h3>{{ 'devices.microphone' | translate }}</h3>
+          <button
+            matIconButton
+            class="setup"
+            (click)="openSetup()"
+            [disabled]="room.status() === 'joining'"
+            [matTooltip]="'setup.title' | translate"
+            [attr.aria-label]="'setup.title' | translate"
+          >
+            <mat-icon>auto_fix_high</mat-icon>
+          </button>
+        </div>
 
-  <mat-form-field>
-    <mat-label>{{ 'devices.microphone' | translate }}</mat-label>
-    <mat-select [ngModel]="settings.microphoneId()" (ngModelChange)="changeMicrophone($event)">
-      <mat-option value="">{{ 'devices.defaultMicrophone' | translate }}</mat-option>
-      @for (device of audio.inputs(); track device.deviceId) {
-        <mat-option [value]="device.deviceId">{{ device.label || device.deviceId }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+        <mat-form-field>
+          <mat-select
+            [aria-label]="'devices.microphone' | translate"
+            [ngModel]="settings.microphoneId()"
+            (ngModelChange)="changeMicrophone($event)"
+          >
+            <mat-option value="">{{ 'devices.defaultMicrophone' | translate }}</mat-option>
+            @for (device of audio.inputs(); track device.deviceId) {
+              <mat-option [value]="device.deviceId">{{
+                device.label || device.deviceId
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
 
-  <button
-    matButton="tonal"
-    class="setup"
-    (click)="openSetup()"
-    [disabled]="room.status() === 'joining'"
-  >
-    <mat-icon>auto_fix_high</mat-icon>
-    {{ 'setup.title' | translate }}
-  </button>
+        <div class="volume">
+          <div class="row">
+            <span class="label">{{ 'devices.volume' | translate }}</span>
+            <span class="value">{{ settings.micVolume() }} %</span>
+          </div>
+          <mat-slider min="0" [max]="micVolumeMax" step="5">
+            <input
+              matSliderThumb
+              [(ngModel)]="settings.micVolume"
+              [attr.aria-label]="'devices.micVolume' | translate"
+              [attr.aria-valuetext]="settings.micVolume() + ' %'"
+            />
+          </mat-slider>
+        </div>
 
-  <div class="volume">
-    <div class="row">
-      <span class="label">{{ 'devices.micVolume' | translate }}</span>
-      <span class="value">{{ settings.micVolume() }} %</span>
-    </div>
-    <mat-slider min="0" [max]="micVolumeMax" step="5">
-      <input
-        matSliderThumb
-        [(ngModel)]="settings.micVolume"
-        [attr.aria-label]="'devices.micVolume' | translate"
-        [attr.aria-valuetext]="settings.micVolume() + ' %'"
-      />
-    </mat-slider>
-  </div>
+        <div class="gate">
+          <div class="row">
+            <span class="label" [matTooltip]="'self.gateTooltip' | translate">{{
+              'self.gate' | translate
+            }}</span>
+            <span class="value">{{ gateLabel() }}</span>
+          </div>
+          <div
+            class="meter"
+            [appLevelMeter]="audio.selfAnalyser()"
+            [silenced]="audio.muted()"
+            [belowDb]="settings.activeGateDb()"
+          >
+            <input
+              type="range"
+              class="threshold"
+              [class.off]="settings.activeGateDb() === null"
+              [min]="gateOffDb"
+              [max]="meterCeilDb"
+              step="1"
+              [(ngModel)]="settings.gateDb"
+              [attr.aria-label]="'self.gate' | translate"
+              [attr.aria-valuetext]="gateLabel()"
+            />
+          </div>
+        </div>
+      </section>
 
-  <div class="gate">
-    <div class="row">
-      <span class="label" [matTooltip]="'self.gateTooltip' | translate">{{
-        'self.gate' | translate
-      }}</span>
-      <span class="value">{{ gateLabel() }}</span>
-    </div>
-    <div
-      class="meter"
-      [appLevelMeter]="audio.selfAnalyser()"
-      [silenced]="audio.muted()"
-      [belowDb]="settings.activeGateDb()"
-    >
-      <input
-        type="range"
-        class="threshold"
-        [class.off]="settings.activeGateDb() === null"
-        [min]="gateOffDb"
-        [max]="meterCeilDb"
-        step="1"
-        [(ngModel)]="settings.gateDb"
-        [attr.aria-label]="'self.gate' | translate"
-        [attr.aria-valuetext]="gateLabel()"
-      />
-    </div>
-  </div>
+      <section>
+        <div class="title">
+          <mat-icon>headphones</mat-icon>
+          <h3>{{ 'devices.output' | translate }}</h3>
+        </div>
 
-  <div class="row">
-    <span class="label with-info" id="headphone-mode-label">
-      {{ 'devices.headphoneMode' | translate }}
-      <mat-icon class="info" [matTooltip]="'devices.headphoneHint' | translate">info</mat-icon>
-    </span>
-    <mat-slide-toggle
-      aria-labelledby="headphone-mode-label"
-      [ngModel]="settings.headphoneMode()"
-      (ngModelChange)="changeHeadphoneMode($event)"
-    />
-  </div>
-
-  <div class="row">
-    <span class="label">{{ 'self.muteKey' | translate }}</span>
-    <button matButton (click)="hotkey.startCapture()">
-      <kbd>
-        @if (hotkey.capturing()) {
-          {{ 'self.pressKey' | translate }}
-        } @else {
-          {{ hotkey.label() }}
+        @if (audio.canSelectOutput) {
+          <mat-form-field>
+            <mat-select [aria-label]="'devices.output' | translate" [(ngModel)]="settings.outputId">
+              <mat-option value="">{{ 'devices.defaultOutput' | translate }}</mat-option>
+              @for (device of audio.outputs(); track device.deviceId) {
+                <mat-option [value]="device.deviceId">{{
+                  device.label || device.deviceId
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
         }
-      </kbd>
-    </button>
-  </div>
-</section>
 
-<section>
-  <div class="row">
-    <span class="label">{{ 'toolbar.language' | translate }}</span>
-    <mat-button-toggle-group
-      hideSingleSelectionIndicator
-      [ngModel]="i18n.language()"
-      (ngModelChange)="i18n.switch($event)"
-    >
-      @for (option of languages; track option.value) {
-        <mat-button-toggle
-          [value]="option.value"
-          [matTooltip]="option.label"
-          [aria-label]="option.label"
-          [attr.lang]="option.value"
-          >{{ option.short }}</mat-button-toggle
-        >
-      }
-    </mat-button-toggle-group>
-  </div>
+        <div class="volume">
+          <div class="row">
+            <span class="label">{{ 'devices.volume' | translate }}</span>
+            <span class="value">{{ settings.outputVolume() }} %</span>
+          </div>
+          <mat-slider min="0" [max]="outputVolumeMax" step="5">
+            <input
+              matSliderThumb
+              [(ngModel)]="settings.outputVolume"
+              [attr.aria-label]="'devices.outputVolume' | translate"
+              [attr.aria-valuetext]="settings.outputVolume() + ' %'"
+            />
+          </mat-slider>
+        </div>
 
-  <div class="row">
-    <span class="label">{{ 'toolbar.theme' | translate }}</span>
-    <mat-button-toggle-group
-      hideSingleSelectionIndicator
-      [ngModel]="settings.theme()"
-      (ngModelChange)="settings.theme.set($event)"
-    >
-      @for (option of themes; track option.value) {
-        <mat-button-toggle
-          [value]="option.value"
-          [matTooltip]="'theme.' + option.value | translate"
-          [aria-label]="'theme.' + option.value | translate"
-        >
-          <mat-icon>{{ option.icon }}</mat-icon>
-        </mat-button-toggle>
-      }
-    </mat-button-toggle-group>
-  </div>
-</section>
+        <div class="row">
+          <div>
+            <span class="label with-info" id="headphone-mode-label">
+              {{ 'devices.headphoneMode' | translate }}
+              <mat-icon class="info" [matTooltip]="'devices.headphoneHint' | translate"
+                >info</mat-icon
+              >
+            </span>
+            <p class="hint" id="headphone-mode-note">{{ 'devices.headphoneNote' | translate }}</p>
+          </div>
+          <mat-slide-toggle
+            aria-labelledby="headphone-mode-label"
+            aria-describedby="headphone-mode-note"
+            [ngModel]="settings.headphoneMode()"
+            (ngModelChange)="changeHeadphoneMode($event)"
+          />
+        </div>
+      </section>
+    }
+    @case ('me') {
+      <section>
+        <mat-form-field>
+          <mat-label>{{ 'lobby.name' | translate }}</mat-label>
+          <input matInput [maxlength]="nameMaxLength" [(ngModel)]="settings.name" />
+        </mat-form-field>
 
-<section class="diagnostics">
-  <div>
-    <span class="label">{{ 'diagnostics.title' | translate }}</span>
-    <p class="hint">{{ 'diagnostics.hint' | translate }}</p>
-  </div>
-  <div class="actions">
-    <button matButton="tonal" (click)="copyLog()">
-      <mat-icon>content_copy</mat-icon>
-      {{ 'diagnostics.copy' | translate }}
-    </button>
-    <button matButton (click)="saveLog()">
-      <mat-icon>download</mat-icon>
-      {{ 'diagnostics.save' | translate }}
-    </button>
-  </div>
-</section>
+        <mat-form-field>
+          <mat-label>{{ 'lobby.quality' | translate }}</mat-label>
+          <mat-select [(ngModel)]="settings.bitrate">
+            @for (option of bitrates; track option.value) {
+              <mat-option [value]="option.value">{{
+                option.key | translate: option.params
+              }}</mat-option>
+            }
+          </mat-select>
+          @if (joined()) {
+            <mat-hint>{{ 'settings.qualityHint' | translate }}</mat-hint>
+          }
+        </mat-form-field>
 
-<section>
-  <a class="privacy" [href]="'privacy.page' | translate" target="_blank" rel="noopener">{{
-    'privacy.title' | translate
-  }}</a>
-</section>
+        <div class="row">
+          <span class="label">{{ 'self.muteKey' | translate }}</span>
+          <button matButton (click)="hotkey.startCapture()">
+            <kbd>
+              @if (hotkey.capturing()) {
+                {{ 'self.pressKey' | translate }}
+              } @else {
+                {{ hotkey.label() }}
+              }
+            </kbd>
+          </button>
+        </div>
+      </section>
+    }
+    @case ('app') {
+      <section>
+        <div class="row">
+          <span class="label">{{ 'toolbar.language' | translate }}</span>
+          <mat-button-toggle-group
+            hideSingleSelectionIndicator
+            [ngModel]="i18n.language()"
+            (ngModelChange)="i18n.switch($event)"
+          >
+            @for (option of languages; track option.value) {
+              <mat-button-toggle
+                [value]="option.value"
+                [matTooltip]="option.label"
+                [aria-label]="option.label"
+                [attr.lang]="option.value"
+                >{{ option.short }}</mat-button-toggle
+              >
+            }
+          </mat-button-toggle-group>
+        </div>
+
+        <div class="row">
+          <span class="label">{{ 'toolbar.theme' | translate }}</span>
+          <mat-button-toggle-group
+            hideSingleSelectionIndicator
+            [ngModel]="settings.theme()"
+            (ngModelChange)="settings.theme.set($event)"
+          >
+            @for (option of themes; track option.value) {
+              <mat-button-toggle
+                [value]="option.value"
+                [matTooltip]="'theme.' + option.value | translate"
+                [aria-label]="'theme.' + option.value | translate"
+              >
+                <mat-icon>{{ option.icon }}</mat-icon>
+              </mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <span class="label">{{ 'diagnostics.title' | translate }}</span>
+          <p class="hint">{{ 'diagnostics.hint' | translate }}</p>
+        </div>
+        <div class="actions">
+          <button matButton="tonal" (click)="copyLog()">
+            <mat-icon>content_copy</mat-icon>
+            {{ 'diagnostics.copy' | translate }}
+          </button>
+          <button matButton (click)="saveLog()">
+            <mat-icon>download</mat-icon>
+            {{ 'diagnostics.save' | translate }}
+          </button>
+        </div>
+      </section>
+
+      <section>
+        <a class="privacy" [href]="'privacy.page' | translate" target="_blank" rel="noopener">{{
+          'privacy.title' | translate
+        }}</a>
+      </section>
+    }
+  }
+</mat-tab-nav-panel>

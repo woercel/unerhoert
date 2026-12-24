@@ -1,16 +1,16 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 16px 24px 20px;
-  overflow-x: hidden;
+  height: 100%;
 }
 
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: none;
   height: 56px;
+  padding: 4px 8px 0 20px;
 
   h2 {
     margin: 0;
@@ -18,16 +18,59 @@
   }
 }
 
+nav {
+  --mat-tab-container-height: 64px;
+  --mat-tab-active-label-text-color: var(--mat-sys-primary);
+  --mat-tab-active-focus-label-text-color: var(--mat-sys-primary);
+  --mat-tab-active-hover-label-text-color: var(--mat-sys-primary);
+  --mat-tab-inactive-label-text-color: var(--mat-sys-on-surface-variant);
+  flex: none;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+// Only the content scrolls, the tabs stay in reach.
+mat-tab-nav-panel {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 20px 16px;
+  overflow: hidden auto;
+}
+
 section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 
   & + & {
-    margin-top: 8px;
-    padding-top: 24px;
+    margin-top: 16px;
+    padding-top: 16px;
     border-top: 1px solid var(--mat-sys-outline-variant);
   }
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+
+  h3 {
+    flex: 1;
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+}
+
+.hint {
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 mat-form-field {
@@ -58,22 +101,15 @@ mat-form-field {
   font-variant-numeric: tabular-nums;
 }
 
-.setup {
-  align-self: flex-start;
+.setup:not(:disabled) {
+  --mat-icon-button-icon-color: var(--mat-sys-on-secondary-container);
+  background: var(--mat-sys-secondary-container);
 }
 
-.diagnostics {
-  .hint {
-    margin: 4px 0 0;
-    font: var(--mat-sys-body-small);
-    color: var(--mat-sys-on-surface-variant);
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .volume {

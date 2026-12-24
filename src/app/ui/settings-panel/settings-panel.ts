@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -8,6 +17,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSliderModule } from '@angular/material/slider';
+import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioEngine } from '../../core/audio/audio-engine';
@@ -28,6 +38,8 @@ import { Feedback } from '../feedback';
 import { LevelMeter } from '../level-meter/level-meter';
 import { RecordingSetupLauncher } from '../recording-setup/recording-setup-launcher';
 
+type Tab = 'sound' | 'me' | 'app';
+
 @Component({
   selector: 'app-settings-panel',
   imports: [
@@ -40,6 +52,7 @@ import { RecordingSetupLauncher } from '../recording-setup/recording-setup-launc
     MatSelectModule,
     MatSlideToggleModule,
     MatSliderModule,
+    MatTabsModule,
     MatTooltipModule,
     TranslatePipe,
     LevelMeter,
@@ -58,6 +71,16 @@ export class SettingsPanel {
   private readonly feedback = inject(Feedback);
   protected readonly i18n = inject(I18n);
   private readonly setup = inject(RecordingSetupLauncher);
+
+  protected readonly tabs: { id: Tab; icon: string }[] = [
+    { id: 'sound', icon: 'graphic_eq' },
+    { id: 'me', icon: 'person' },
+    { id: 'app', icon: 'settings' },
+  ];
+  protected readonly tab = signal<Tab>('sound');
+  private readonly panel = viewChild.required<string, ElementRef<HTMLElement>>('panel', {
+    read: ElementRef,
+  });
 
   protected readonly languages: { value: Language; label: string; short: string }[] = [
     { value: 'de', label: 'Deutsch', short: 'DE' },
@@ -84,6 +107,12 @@ export class SettingsPanel {
     const db = this.settings.activeGateDb();
     return db === null ? this.i18n.text('self.gateOff') : `${db} dB`;
   });
+
+  /** All tabs share one scroll area, so a new one would open where the last was scrolled to. */
+  protected openTab(tab: Tab): void {
+    this.panel().nativeElement.scrollTop = 0;
+    this.tab.set(tab);
+  }
 
   protected changeMicrophone(id: string): void {
     this.offerSetupAfter(this.audio.chooseMicrophone(id));

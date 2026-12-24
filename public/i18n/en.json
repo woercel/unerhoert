@@ -89,7 +89,12 @@
   "settings": {
     "title": "Settings",
     "close": "Close",
-    "qualityHint": "Applies to new connections"
+    "qualityHint": "Applies to new connections",
+    "tab": {
+      "sound": "Sound",
+      "me": "Me",
+      "app": "App"
+    }
   },
   "diagnostics": {
     "title": "Connection log",
@@ -108,12 +113,14 @@
   },
   "devices": {
     "microphone": "Input",
+    "volume": "Volume",
     "defaultMicrophone": "Default microphone",
     "micVolume": "Microphone volume",
     "output": "Output",
     "defaultOutput": "Default output",
     "outputVolume": "Master volume",
-    "headphoneMode": "Headphone mode (raw audio)",
+    "headphoneMode": "Headphone mode",
+    "headphoneNote": "Raw audio without filters. Only use it with headphones.",
     "headphoneHint": "Turns off echo cancellation, noise suppression and automatic gain for the cleanest sound. Turn it off when you use speakers, otherwise the others hear themselves.",
     "reopenFailed": "Could not open the microphone.",
     "replaced": "Your microphone is gone. The default microphone is used now.",

@@ -89,7 +89,12 @@
   "settings": {
     "title": "Einstellungen",
     "close": "Schließen",
-    "qualityHint": "Gilt für neue Verbindungen"
+    "qualityHint": "Gilt für neue Verbindungen",
+    "tab": {
+      "sound": "Ton",
+      "me": "Ich",
+      "app": "App"
+    }
   },
   "diagnostics": {
     "title": "Fehlerprotokoll",
@@ -108,12 +113,14 @@
   },
   "devices": {
     "microphone": "Aufnahme",
+    "volume": "Lautstärke",
     "defaultMicrophone": "Standard-Mikrofon",
     "micVolume": "Mikrofonlautstärke",
     "output": "Ausgabe",
     "defaultOutput": "Standard-Ausgabe",
     "outputVolume": "Gesamtlautstärke",
-    "headphoneMode": "Kopfhörer-Modus (rohes Signal)",
+    "headphoneMode": "Kopfhörer-Modus",
+    "headphoneNote": "Rohes Signal ohne Filter. Nur mit Kopfhörern nutzen.",
     "headphoneHint": "Schaltet Echo-Unterdrückung, Rauschfilter und Auto-Lautstärke aus – für den saubersten Klang. Mit Lautsprechern ausschalten, sonst hören sich die anderen selbst.",
     "reopenFailed": "Das Mikrofon konnte nicht geöffnet werden.",
     "replaced": "Dein Mikrofon ist weg. Es läuft jetzt über das Standard-Mikrofon.",
