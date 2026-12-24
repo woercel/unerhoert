@@ -46,6 +46,10 @@
         }
       </p>
     }
+
+    @if (settings.techMode() && settings.techCard()) {
+      <app-tech-card />
+    }
   </div>
 </div>
 

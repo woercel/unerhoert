@@ -1,0 +1,29 @@
+:host {
+  display: flex;
+  gap: var(--bar-gap, clamp(1px, 0.5cqi, 4px));
+}
+
+div {
+  position: relative;
+  flex: 1;
+}
+
+// Both grow away from the middle and leave a thin gap there. Even nothing leaves a dot.
+i {
+  position: absolute;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  min-height: 2px;
+  border-radius: 2px;
+}
+
+.in {
+  bottom: 50%;
+  background: var(--mat-sys-primary);
+}
+
+.out {
+  top: calc(50% + 1px);
+  background: var(--mat-sys-tertiary);
+}

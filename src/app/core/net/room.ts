@@ -30,6 +30,7 @@ import { PeerStats } from './peer-stats';
 import { PeerInfo, RoomMessages, openMessages, readInfo } from './room-messages';
 import { ExpectedPeer, RosterEntry, dropStale, expectFrom, lostTwin, rosterFor } from './roster';
 import { StatsPoller } from './stats-poller';
+import { Traffic, addRound } from './traffic';
 
 const APP_ID = 'hifi-p2p-voice/v1';
 const STATS_INTERVAL_MS = 1000;
@@ -120,6 +121,8 @@ export class RoomService {
   readonly status = signal<RoomStatus>('idle');
   readonly invite = signal<Invite | null>(null);
   readonly peers = signal<ReadonlyMap<string, Peer>>(new Map());
+  /** What went through all connections together over the last minute. */
+  readonly traffic = signal<Traffic>([]);
   readonly channelState = signal<ChannelState>(EMPTY_CHANNEL_STATE);
   /** Peers others told us about that we are still connecting to. */
   readonly expected = signal<ReadonlyMap<string, ExpectedPeer>>(new Map());
@@ -394,6 +397,7 @@ export class RoomService {
     this.runtime.clear();
     await this.audio.stop();
     this.peers.set(new Map());
+    this.traffic.set([]);
     this.channelState.set(EMPTY_CHANNEL_STATE);
     this.selectedChannel.set(LOBBY);
     this.invite.set(null);
@@ -706,8 +710,16 @@ export class RoomService {
   }
 
   private async updateStats(): Promise<void> {
-    if (!this.room) return;
-    const updates = await this.statsPoller.poll(this.room.getPeers());
+    const room = this.room;
+    if (!room) return;
+    const connections = room.getPeers();
+    const updates = await this.statsPoller.poll(connections);
+    if (this.room !== room) return;
+    // Alone in the room nothing flows, which is worth showing; otherwise there was no round.
+    if (updates.size || !Object.keys(connections).length) {
+      const links = [...updates.values()].map(({ link }) => link);
+      this.traffic.update((traffic) => addRound(traffic, links));
+    }
     if (!updates.size) return;
     this.peers.update((peers) => {
       const next = new Map(peers);

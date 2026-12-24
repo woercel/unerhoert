@@ -44,6 +44,32 @@
     "direct": "direkt",
     "directIpv6": "direkt (IPv6)"
   },
+  "tech": {
+    "mode": "Maschinenraum",
+    "hint": "Für alle, die wissen wollen, was durch die Leitung geht: Raten, Ping und Verlust, live.",
+    "title": "Maschinenraum",
+    "pill": "Maschinenraum: empfängt {{in}}, sendet {{out}}",
+    "close": "Maschinenraum schließen",
+    "chart": "Empfangene und gesendete Datenrate der letzten 60 Sekunden",
+    "ago": "vor 60 s",
+    "now": "jetzt",
+    "person": "Person",
+    "you": "Du",
+    "youHint": "Deine Verbindungen im Kanal zusammen: Summe der Raten, mittlerer Ping, höchster Jitter und Verlust",
+    "column": {
+      "in": "↓ Empfang",
+      "out": "↑ Senden",
+      "ping": "Ping",
+      "jitter": "Jitter",
+      "loss": "Verlust",
+      "way": "Weg"
+    },
+    "mixed": "gemischt",
+    "nobody": "Gerade ist niemand mit dir im Kanal.",
+    "buffer": "Puffer {{value}}",
+    "freezes": "Ruckler: {{value}}",
+    "dropped": "verworfen: {{value}}"
+  },
   "call": {
     "copied": "Einladungslink kopiert",
     "soundBlocked": "Wieder im Raum. Dein Browser hält den Ton noch zurück.",

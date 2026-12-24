@@ -1,5 +1,6 @@
 import { Channel, LOBBY } from '../channels/channel-state';
 import { KeyLabels } from '../hotkey/key-binding';
+import { Route } from '../net/peer-stats';
 import { I18n } from './language';
 
 export const keyLabels = (i18n: I18n): KeyLabels => ({
@@ -13,6 +14,14 @@ export const keyLabels = (i18n: I18n): KeyLabels => ({
   right: i18n.text('key.right'),
   numpad: i18n.text('key.numpad'),
 });
+
+const ROUTE_KEYS: Record<Route, string> = {
+  relay: 'stats.relay',
+  direct: 'stats.direct',
+  'direct-ipv6': 'stats.directIpv6',
+};
+
+export const routeLabel = (i18n: I18n, route: Route) => i18n.text(ROUTE_KEYS[route]);
 
 export function channelName(i18n: I18n, channel: Channel | typeof LOBBY): string {
   return channel === LOBBY

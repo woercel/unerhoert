@@ -22,6 +22,7 @@ import { I18n } from './core/i18n/language';
 import { inviteLink, parseInvite, sameRoom } from './core/invite';
 import { RoomService } from './core/net/room';
 import { ScreenShare } from './core/screen/screen-share';
+import { Settings } from './core/settings';
 import { Theme } from './core/theme';
 import { Call } from './ui/call/call';
 import { Feedback } from './ui/feedback';
@@ -29,6 +30,7 @@ import { Lobby } from './ui/lobby/lobby';
 import { Logo } from './ui/logo/logo';
 import { RecordingSetupLauncher } from './ui/recording-setup/recording-setup-launcher';
 import { SettingsPanel } from './ui/settings-panel/settings-panel';
+import { TechPill } from './ui/tech/tech-pill';
 
 const SETUP_OFFER_MS = 10_000;
 
@@ -47,6 +49,7 @@ const SPLASH_FADE_MS = 400;
     Lobby,
     Logo,
     SettingsPanel,
+    TechPill,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -55,6 +58,7 @@ const SPLASH_FADE_MS = 400;
 export class App {
   protected readonly room = inject(RoomService);
   protected readonly screen = inject(ScreenShare);
+  protected readonly preferences = inject(Settings);
   private readonly clipboard = inject(Clipboard);
   private readonly feedback = inject(Feedback);
   private readonly i18n = inject(I18n);

@@ -83,4 +83,49 @@ describe('readPeerStats', () => {
     const firefox = { ...rest, pair: { ...base.pair, selected: true } };
     expect(readPeerStats(report(firefox), undefined, 0).stats.rttMs).toBe(23);
   });
+
+  it('counts everything on the connection, not only the voice', () => {
+    const at = (bytesReceived: number, bytesSent: number) =>
+      report({ ...base, transport: { ...base.transport, bytesReceived, bytesSent } });
+    const first = readPeerStats(at(5_000, 3_000), undefined, 0);
+    expect(first.stats.link).toEqual({ inKbps: null, outKbps: null });
+    const second = readPeerStats(at(30_000, 15_500), first.sample, 1000);
+    expect(second.stats.link).toEqual({ inKbps: 200, outKbps: 100 });
+  });
+
+  it('reports the jitter of the voice in milliseconds', () => {
+    const now = { ...base, in: { ...base.in, jitter: 0.0042 } };
+    expect(readPeerStats(report(now), undefined, 0).stats.jitterMs).toBe(4);
+    expect(readPeerStats(report(base), undefined, 0).stats.jitterMs).toBeNull();
+  });
+
+  it('describes the newest screen and starts over with each stream', () => {
+    const screen = (mid: string, bytesReceived: number) => ({
+      type: 'inbound-rtp',
+      kind: 'video',
+      mid,
+      bytesReceived,
+      codecId: 'vp8',
+      frameWidth: 1920,
+      frameHeight: 1080,
+      framesPerSecond: 29.7,
+      freezeCount: 1,
+      framesDropped: 2,
+    });
+    const codec = { vp8: { type: 'codec', mimeType: 'video/VP8' } };
+    const first = readPeerStats(report({ ...codec, a: screen('3', 0) }), undefined, 0);
+    const later = report({ ...codec, a: screen('3', 500_000) });
+    expect(readPeerStats(later, first.sample, 1000).stats.screenIn).toMatchObject({
+      kbps: 4000,
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      codec: 'VP8',
+      freezes: 1,
+      dropped: 2,
+    });
+    const again = report({ ...codec, b: screen('5', 700_000), a: screen('3', 500_000) });
+    expect(readPeerStats(again, first.sample, 1000).stats.screenIn?.kbps).toBeNull();
+    expect(readPeerStats(report(base), undefined, 0).stats.screenIn).toBeNull();
+  });
 });

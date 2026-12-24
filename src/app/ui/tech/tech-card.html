@@ -1,0 +1,62 @@
+<div class="head">
+  <h2>{{ 'tech.title' | translate }}</h2>
+  <span class="now in">↓ {{ received() }}</span>
+  <span class="now out">↑ {{ sent() }}</span>
+  <button
+    matIconButton
+    (click)="settings.techCard.set(false)"
+    [matTooltip]="'tech.close' | translate"
+    [attr.aria-label]="'tech.close' | translate"
+  >
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<div class="chart" role="img" [attr.aria-label]="'tech.chart' | translate">
+  <div class="scale">
+    <span>{{ top() }}</span>
+    <span>0</span>
+    <span>{{ top() }}</span>
+  </div>
+  <app-rate-chart [history]="traffic()" />
+  <div class="axis">
+    <span>{{ 'tech.ago' | translate }}</span>
+    <span>{{ 'tech.now' | translate }}</span>
+  </div>
+</div>
+
+@if (rows().length) {
+  <!-- The roles are spelled out, as the narrow layout would otherwise take them away. -->
+  <table role="table">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th role="columnheader">{{ 'tech.person' | translate }}</th>
+        @for (column of columns; track column) {
+          <th role="columnheader">{{ 'tech.column.' + column | translate }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      @for (row of rows(); track row.id) {
+        <tr role="row" [class.self]="row.id === self">
+          <th role="rowheader">
+            <span [matTooltip]="row.id === self ? ('tech.youHint' | translate) : null">{{
+              row.name
+            }}</span>
+          </th>
+          @for (cell of row.cells; track cell.key) {
+            <td
+              role="cell"
+              [class.bad]="cell.bad"
+              [attr.data-label]="'tech.column.' + cell.key | translate"
+            >
+              {{ cell.value }}
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p>{{ 'tech.nobody' | translate }}</p>
+}

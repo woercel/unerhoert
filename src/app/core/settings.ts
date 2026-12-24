@@ -35,5 +35,9 @@ export class Settings {
   readonly screenHeight = persisted<ScreenHeight>('screenHeight', 1080);
   /** Ask the browser for the sound along with the picture. */
   readonly screenSound = persisted('screenSound', false);
+  /** Shows what is measured about the connections, for those who want to know. */
+  readonly techMode = persisted('techMode', false);
+  /** The card with all of it is open. */
+  readonly techCard = persisted('techCard', false);
   readonly theme = persisted<ThemeMode>('theme', 'system');
 }

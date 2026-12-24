@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScreenShare } from '../../../core/screen/screen-share';
+import { Settings } from '../../../core/settings';
+import { ScreenDetails } from '../../tech/screen-details';
 
 /** The screen we watch, in its own proportions. Its sound runs through the audio engine. */
 @Component({
   selector: 'app-screen-picture',
-  imports: [MatProgressSpinnerModule, TranslatePipe],
+  imports: [MatProgressSpinnerModule, TranslatePipe, ScreenDetails],
   template: `
     <video
       autoplay
@@ -21,6 +23,8 @@ import { ScreenShare } from '../../../core/screen/screen-share';
       <div class="wait" role="status" [attr.aria-label]="'screen.loading' | translate">
         <mat-progress-spinner mode="indeterminate" diameter="40" />
       </div>
+    } @else if (settings.techMode()) {
+      <app-screen-details />
     }
   `,
   styleUrl: './screen-picture.scss',
@@ -28,6 +32,7 @@ import { ScreenShare } from '../../../core/screen/screen-share';
 })
 export class ScreenPicture {
   protected readonly screen = inject(ScreenShare);
+  protected readonly settings = inject(Settings);
   /** The stream whose first frame is there. */
   protected readonly shown = signal<MediaStream | null>(null);
   protected readonly loading = computed(

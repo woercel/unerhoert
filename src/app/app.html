@@ -24,7 +24,15 @@
         <span class="spacer"></span>
 
         @if (room.status() === 'joined') {
-          <button matButton="tonal" class="invite" (click)="copyInvite()">
+          @if (preferences.techMode()) {
+            <app-tech-pill />
+          }
+          <button
+            matButton="tonal"
+            class="invite"
+            (click)="copyInvite()"
+            [attr.aria-label]="'toolbar.copyInvite' | translate"
+          >
             <mat-icon>link</mat-icon>
             <span>{{ 'toolbar.copyInvite' | translate }}</span>
           </button>

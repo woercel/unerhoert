@@ -1,0 +1,18 @@
+// Hidden where the picture is too small for it.
+:host {
+  display: var(--screen-details-display, block);
+  position: absolute;
+  top: var(--screen-details-top, 12px);
+  left: 12px;
+  padding: 8px 12px;
+  border-radius: var(--mat-sys-corner-medium);
+  background: rgb(17 20 17 / 85%);
+  color: #e2e3de;
+  font: var(--mat-sys-body-small);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+
+  &:empty {
+    display: none;
+  }
+}

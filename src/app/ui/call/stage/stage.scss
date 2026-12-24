@@ -72,3 +72,9 @@ app-screen-picture {
 
   border-radius: var(--mat-sys-corner-large);
 }
+
+@media (max-width: 600px) {
+  app-screen-picture {
+    --screen-details-display: none;
+  }
+}

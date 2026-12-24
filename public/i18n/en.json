@@ -44,6 +44,32 @@
     "direct": "direct",
     "directIpv6": "direct (IPv6)"
   },
+  "tech": {
+    "mode": "Engine room",
+    "hint": "For everyone who wants to know what goes through the wire: rates, ping and loss, live.",
+    "title": "Engine room",
+    "pill": "Engine room: receiving {{in}}, sending {{out}}",
+    "close": "Close the engine room",
+    "chart": "Data rate received and sent over the last 60 seconds",
+    "ago": "60 s ago",
+    "now": "now",
+    "person": "Person",
+    "you": "You",
+    "youHint": "Your connections in the channel together: sum of the rates, average ping, highest jitter and loss",
+    "column": {
+      "in": "↓ Received",
+      "out": "↑ Sent",
+      "ping": "Ping",
+      "jitter": "Jitter",
+      "loss": "Loss",
+      "way": "Route"
+    },
+    "mixed": "mixed",
+    "nobody": "Nobody is in your channel right now.",
+    "buffer": "buffer {{value}}",
+    "freezes": "freezes: {{value}}",
+    "dropped": "dropped: {{value}}"
+  },
   "call": {
     "copied": "Invite link copied",
     "soundBlocked": "Back in the room. Your browser is holding the sound back.",

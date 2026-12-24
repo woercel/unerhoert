@@ -220,6 +220,18 @@
             }
           </mat-button-toggle-group>
         </div>
+
+        <div class="row">
+          <div>
+            <span class="label" id="tech-mode-label">{{ 'tech.mode' | translate }}</span>
+            <p class="hint" id="tech-mode-note">{{ 'tech.hint' | translate }}</p>
+          </div>
+          <mat-slide-toggle
+            aria-labelledby="tech-mode-label"
+            aria-describedby="tech-mode-note"
+            [(ngModel)]="settings.techMode"
+          />
+        </div>
       </section>
 
       <section>

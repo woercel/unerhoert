@@ -46,6 +46,8 @@ It is worth the minute.
 **When something goes wrong**
 
 - Bitrate, latency, packet loss and connection type for each person
+- The engine room for the curious, switched on in the settings: the current rates in the header, the
+  last minute as a waveform, details for each connection and for the screen you watch
 - Notices when the microphone is lost, a VPN extension blocks connections or the clock is wrong
 - A connection log you can copy or save
 

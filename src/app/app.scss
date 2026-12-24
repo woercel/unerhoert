@@ -79,6 +79,7 @@ app-logo {
 }
 
 .dot {
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -122,6 +123,25 @@ main {
 
 @media (max-width: 480px) {
   .invite span {
+    display: none;
+  }
+}
+
+// The pill with the rates needs room as well.
+@media (max-width: 560px) {
+  app-tech-pill + .invite span {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .bar:has(app-tech-pill) {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 350px) {
+  .bar:has(app-tech-pill) app-logo {
     display: none;
   }
 }

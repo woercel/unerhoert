@@ -1,0 +1,67 @@
+:host {
+  flex: none;
+}
+
+button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--mat-sys-corner-full);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+
+  /* A finger gets as much height as on the buttons beside it. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--mat-sys-surface-container-highest);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* So that the pill does not twitch with every new number. */
+span {
+  min-width: 42px;
+  text-align: right;
+}
+
+app-rate-chart {
+  --bar-gap: 1px;
+
+  width: 44px;
+  height: 18px;
+}
+
+@media (max-width: 600px) {
+  app-rate-chart {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  button {
+    flex-direction: column;
+    gap: 0;
+    justify-content: center;
+    height: 36px;
+    padding: 0 10px;
+    line-height: 1.2;
+  }
+}

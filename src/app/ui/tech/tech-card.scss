@@ -1,0 +1,203 @@
+:host {
+  display: block;
+  margin-top: 12px;
+  padding: 6px 18px 16px;
+  border-radius: var(--mat-sys-corner-extra-large);
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  // Clear of the header and of the dock when it is scrolled into view.
+  scroll-margin: 76px 0 100px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+
+  h2 {
+    flex: 1;
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+    color: var(--mat-sys-on-surface);
+  }
+
+  button {
+    margin-right: -12px;
+  }
+}
+
+// The same colors as in the chart, which makes the numbers its legend.
+.now {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--mat-sys-primary);
+  }
+
+  &.out::before {
+    background: var(--mat-sys-tertiary);
+  }
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  margin-top: 10px;
+  font: var(--mat-sys-label-small);
+}
+
+app-rate-chart {
+  height: 112px;
+}
+
+.scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+}
+
+.axis {
+  display: flex;
+  grid-column: 2;
+  justify-content: space-between;
+}
+
+table {
+  width: calc(100% + 20px);
+  margin: 14px -10px 0;
+  border-spacing: 0;
+}
+
+th,
+td {
+  padding: 9px 5px;
+  text-align: right;
+  font-weight: 400;
+  white-space: nowrap;
+
+  &:first-child {
+    padding-left: 10px;
+    text-align: left;
+  }
+
+  &:last-child {
+    padding-right: 10px;
+  }
+}
+
+thead th {
+  padding-block: 0 8px;
+  font: var(--mat-sys-label-small);
+}
+
+tbody {
+  color: var(--mat-sys-on-surface);
+
+  // Not above the first person: the line would cut through the round corners.
+  tr:not(.self) + tr {
+    --line: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 60%, transparent);
+  }
+
+  th,
+  td {
+    border-top: var(--line, 0);
+  }
+
+  th {
+    max-width: 140px;
+    overflow: hidden;
+    font: var(--mat-sys-label-large);
+    text-overflow: ellipsis;
+  }
+
+  .bad {
+    color: var(--mat-sys-error);
+  }
+}
+
+.self {
+  background: var(--mat-sys-surface-container-high);
+
+  th {
+    border-radius: var(--mat-sys-corner-medium) 0 0 var(--mat-sys-corner-medium);
+    color: var(--mat-sys-primary);
+  }
+
+  td:last-child {
+    border-radius: 0 var(--mat-sys-corner-medium) var(--mat-sys-corner-medium) 0;
+  }
+}
+
+p {
+  margin: 12px 0 0;
+}
+
+// Next to a screen or on a phone there is no room for seven columns.
+@container (max-width: 520px) {
+  .head {
+    h2 {
+      flex-basis: calc(100% - 60px);
+    }
+
+    .now {
+      order: 1;
+    }
+  }
+
+  table,
+  tbody {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 8px 10px;
+    padding: 10px;
+    border-top: var(--line, 0);
+
+    &.self {
+      border-radius: var(--mat-sys-corner-medium);
+    }
+
+    th {
+      grid-column: 1 / -1;
+      max-width: none;
+    }
+
+    th,
+    td {
+      padding: 0;
+      border: 0;
+      text-align: left;
+    }
+
+    td::before {
+      content: attr(data-label);
+      display: block;
+      font: var(--mat-sys-label-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+  }
+}

@@ -22,6 +22,7 @@ import { RoomService } from '../../core/net/room';
 import { ScreenShare } from '../../core/screen/screen-share';
 import { Settings } from '../../core/settings';
 import { Feedback } from '../feedback';
+import { TechCard } from '../tech/tech-card';
 import { ChannelCard, ChannelView } from './channel-card/channel-card';
 import { Cinema } from './cinema/cinema';
 import { ShareButton } from './share-button/share-button';
@@ -48,6 +49,7 @@ type Notice = { icon: string; key: string; params?: Record<string, number> };
     Cinema,
     ShareButton,
     Stage,
+    TechCard,
   ],
   templateUrl: './call.html',
   styleUrl: './call.scss',
@@ -59,7 +61,7 @@ export class Call {
   protected readonly audio = inject(AudioEngine);
   protected readonly hotkey = inject(MuteHotkey);
   protected readonly screen = inject(ScreenShare);
-  private readonly settings = inject(Settings);
+  protected readonly settings = inject(Settings);
   private readonly feedback = inject(Feedback);
   private readonly i18n = inject(I18n);
 

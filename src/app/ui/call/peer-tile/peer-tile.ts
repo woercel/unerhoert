@@ -15,9 +15,10 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSliderModule } from '@angular/material/slider';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PEER_VOLUME_MAX } from '../../../core/audio/levels';
+import { routeLabel } from '../../../core/i18n/labels';
 import { I18n } from '../../../core/i18n/language';
 import { Peer, RoomService } from '../../../core/net/room';
-import { PeerStats, Route } from '../../../core/net/peer-stats';
+import { PeerStats } from '../../../core/net/peer-stats';
 import { ScreenShare } from '../../../core/screen/screen-share';
 import { Feedback } from '../../feedback';
 import { MemberRow } from '../member-row/member-row';
@@ -92,12 +93,6 @@ export class PeerTile {
   }
 }
 
-const ROUTE_KEYS: Record<Route, string> = {
-  relay: 'stats.relay',
-  direct: 'stats.direct',
-  'direct-ipv6': 'stats.directIpv6',
-};
-
 function describeStats(i18n: I18n, stats: PeerStats | null): string[] {
   if (!stats) return [];
   const parts: string[] = [];
@@ -108,6 +103,6 @@ function describeStats(i18n: I18n, stats: PeerStats | null): string[] {
     const loss = stats.lossPercent.toLocaleString(i18n.language(), { maximumFractionDigits: 1 });
     parts.push(i18n.text('stats.loss', { loss }));
   }
-  if (stats.route) parts.push(i18n.text(ROUTE_KEYS[stats.route]));
+  if (stats.route) parts.push(routeLabel(i18n, stats.route));
   return parts;
 }
