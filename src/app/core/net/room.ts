@@ -24,6 +24,7 @@ import { AudioRouter, Routing } from './audio-router';
 import { measureClockOffset } from './clock';
 import { directConnectionsBlocked } from './connectivity';
 import { formatRelayStatus, installRelaySocketPatches, takeRelayStatus } from './relay-sockets';
+import { installOneWayPatch, markOneWay } from './one-way';
 import { installRemoteSdpPatches } from './remote-sdp';
 import { PeerStats } from './peer-stats';
 import { PeerInfo, RoomMessages, openMessages, readInfo } from './room-messages';
@@ -215,6 +216,7 @@ export class RoomService {
   constructor() {
     installRemoteSdpPatches(() => this.settings.bitrate());
     installRelaySocketPatches();
+    installOneWayPatch();
 
     effect(() => {
       const info = this.ownInfo();
@@ -476,6 +478,7 @@ export class RoomService {
    * for a new voice.
    */
   async sendScreen(peerId: string, stream: MediaStream): Promise<void> {
+    markOneWay(stream.getTracks());
     await Promise.all(this.room?.addStream(stream, { target: peerId, metadata: SCREEN }) ?? []);
   }
 

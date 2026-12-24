@@ -65,6 +65,8 @@ const capture = (settings: MediaTrackSettings = { width: 1920, height: 1080 }) =
     new FakeTrack('audio'),
   ]) as unknown as MediaStream;
 
+const watching = (...ids: string[]) => new Map(ids.map((id) => [id, 1]));
+
 describe('ScreenSender', () => {
   beforeAll(() => vi.stubGlobal('MediaStream', FakeStream));
   afterAll(() => vi.unstubAllGlobals());
@@ -73,7 +75,7 @@ describe('ScreenSender', () => {
     const link = fakeLink(['ann', 'bob']);
     const sender = new ScreenSender(link);
     const screen = capture();
-    await sender.update(screen, new Set(['ann']));
+    await sender.update(screen, watching('ann'));
     expect(link.sending('ann')).toEqual(['video', 'audio']);
     expect(link.sending('bob')).toEqual([]);
   });
@@ -82,8 +84,8 @@ describe('ScreenSender', () => {
     const link = fakeLink(['ann']);
     const sender = new ScreenSender(link);
     const screen = capture();
-    await sender.update(screen, new Set(['ann']));
-    await sender.update(screen, new Set());
+    await sender.update(screen, watching('ann'));
+    await sender.update(screen, watching());
     expect(link.sending('ann')).toEqual([]);
     expect(link.transceivers('ann').every(({ stop }) => stop.mock.calls.length === 1)).toBe(true);
   });
@@ -93,8 +95,8 @@ describe('ScreenSender', () => {
     const voice = fakeTransceiver(new FakeTrack('audio'));
     link.transceivers('ann').push(voice);
     const sender = new ScreenSender(link);
-    await sender.update(capture(), new Set(['ann']));
-    await sender.update(null, new Set());
+    await sender.update(capture(), watching('ann'));
+    await sender.update(null, watching());
     expect(voice.sender.track).not.toBeNull();
     expect(voice.stop).not.toHaveBeenCalled();
   });
@@ -103,23 +105,35 @@ describe('ScreenSender', () => {
     const link = fakeLink(['ann']);
     const sender = new ScreenSender(link);
     const screen = capture();
-    void sender.update(screen, new Set(['ann']));
-    void sender.update(screen, new Set());
-    await sender.update(screen, new Set(['ann']));
+    void sender.update(screen, watching('ann'));
+    void sender.update(screen, watching());
+    await sender.update(screen, watching('ann'));
     expect(link.sending('ann')).toEqual(['video', 'audio']);
-    await sender.update(screen, new Set());
-    await sender.update(screen, new Set(['ann']));
+    await sender.update(screen, watching());
+    await sender.update(screen, watching('ann'));
     expect(link.sending('ann')).toEqual(['video', 'audio']);
     // Every time as a new stream, or the receiver takes it for the one that ended.
     expect(new Set(link.streams).size).toBe(link.streams.length);
+  });
+
+  it('sends anew when someone asks again, even if their stopping went unnoticed', async () => {
+    const link = fakeLink(['ann']);
+    const sender = new ScreenSender(link);
+    const screen = capture();
+    await sender.update(screen, new Map([['ann', 1]]));
+    await sender.update(screen, new Map([['ann', 1]]));
+    expect(link.streams).toHaveLength(1);
+    await sender.update(screen, new Map([['ann', 2]]));
+    expect(link.streams).toHaveLength(2);
+    expect(link.sending('ann')).toEqual(['video', 'audio']);
   });
 
   it('replaces the picture when something else is shared', async () => {
     const link = fakeLink(['ann']);
     const sender = new ScreenSender(link);
     const [first, second] = [capture(), capture()];
-    await sender.update(first, new Set(['ann']));
-    await sender.update(second, new Set(['ann']));
+    await sender.update(first, watching('ann'));
+    await sender.update(second, watching('ann'));
     const tracks = link.transceivers('ann').flatMap(({ sender }) => sender.track ?? []);
     expect(tracks).toEqual(second.getTracks());
   });
@@ -128,10 +142,10 @@ describe('ScreenSender', () => {
     const link = fakeLink(['ann']);
     const sender = new ScreenSender(link);
     const screen = capture();
-    await sender.update(screen, new Set(['ann']));
+    await sender.update(screen, watching('ann'));
     link.connections.delete('ann');
-    await sender.update(screen, new Set(['ann', 'bob']));
-    await sender.update(null, new Set());
+    await sender.update(screen, watching('ann', 'bob'));
+    await sender.update(null, watching());
     expect(link.transceivers('ann').some(({ stop }) => stop.mock.calls.length)).toBe(false);
   });
 
@@ -139,7 +153,7 @@ describe('ScreenSender', () => {
     const link = fakeLink(['ann']);
     const sender = new ScreenSender(link);
     const settings = { width: 3440, height: 1440 };
-    await sender.update(capture(settings), new Set(['ann']));
+    await sender.update(capture(settings), watching('ann'));
     await sender.fit(720);
     const [{ encodings, sender: rtp }] = link.transceivers('ann');
     expect(encodings[0]).toMatchObject({ scaleResolutionDownBy: 2, maxFramerate: 30 });

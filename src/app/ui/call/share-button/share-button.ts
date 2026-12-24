@@ -7,7 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ScreenShare } from '../../../core/screen/screen-share';
+import { ScreenShare, deniedBySystem } from '../../../core/screen/screen-share';
 import { SCREEN_HEIGHTS } from '../../../core/screen/screen-size';
 import { Settings } from '../../../core/settings';
 import { Feedback } from '../../feedback';
@@ -38,8 +38,9 @@ export class ShareButton {
   protected async start(): Promise<void> {
     try {
       await this.screen.start();
-    } catch {
-      this.feedback.tell('screen.failed', undefined, 5000);
+    } catch (error) {
+      if (deniedBySystem(error)) this.feedback.tell('screen.denied', undefined, 10_000);
+      else this.feedback.tell('screen.failed', undefined, 5000);
     }
   }
 

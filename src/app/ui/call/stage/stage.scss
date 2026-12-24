@@ -67,7 +67,8 @@
 
 app-screen-picture {
   // Header, spacing, the row above and the dock take 245px, so that the page does not scroll.
-  --picture-max-height: calc(100dvh - 245px - var(--sharing-height, 0px));
+  // On a phone held sideways that would leave next to nothing; there it may scroll.
+  --picture-max-height: max(220px, calc(100dvh - 245px - var(--sharing-height, 0px)));
 
   border-radius: var(--mat-sys-corner-large);
 }

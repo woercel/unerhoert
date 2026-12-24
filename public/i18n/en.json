@@ -85,6 +85,7 @@
     "soundHint": "Only works with browser tabs in Chrome or Edge.",
     "pick": "Choose a screen",
     "failed": "Your screen could not be shared.",
+    "denied": "Your browser is not allowed to record the screen. Allow it in the system settings under Privacy and restart the browser.",
     "sharing": "You are sharing your screen",
     "end": "Stop",
     "viewers": {

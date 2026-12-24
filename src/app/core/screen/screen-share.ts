@@ -3,7 +3,7 @@ import { AudioEngine, Playback } from '../audio/audio-engine';
 import { log, shortId } from '../diagnostics/log';
 import { RoomService } from '../net/room';
 import { Settings } from '../settings';
-import { ScreenSender } from './screen-sender';
+import { ScreenSender, Viewers } from './screen-sender';
 import { SCREEN_FPS } from './screen-size';
 
 /** A shared window can be resized at any time and no event tells us. */
@@ -30,8 +30,17 @@ function displayOptions(sound: boolean): DisplayOptions {
   };
 }
 
-const sameIds = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
-  a.size === b.size && [...a].every((id) => b.has(id));
+const sameViewers = (a: Viewers, b: Viewers) =>
+  a.size === b.size && [...a].every(([id, request]) => b.get(id) === request);
+
+/** On a Mac the system can keep the browser from recording. Cancelling has the same error name. */
+export function deniedBySystem(error: unknown): boolean {
+  return (
+    error instanceof DOMException &&
+    error.name === 'NotAllowedError' &&
+    /by system/i.test(error.message)
+  );
+}
 
 /**
  * Showing our screen and watching someone else's, both only within the own channel. A picture is
@@ -50,20 +59,21 @@ export class ScreenShare {
   private readonly capture = signal<MediaStream | null>(null);
   private picking = false;
   /** Who asked to see our screen. They may be in another channel by now. */
-  private readonly asked = signal<ReadonlySet<string>>(new Set());
+  private readonly asked = signal<Viewers>(new Map());
+  private requests = 0;
   private readonly sender = new ScreenSender({
     connection: (peerId) => this.room.connectionTo(peerId),
     add: (peerId, stream) => this.room.sendScreen(peerId, stream),
   });
 
   readonly sharing = computed(() => this.capture() !== null);
-  private readonly viewers = computed<ReadonlySet<string>>(
+  private readonly viewers = computed<Viewers>(
     () => {
-      if (!this.sharing()) return new Set();
-      const asked = this.asked();
-      return new Set(this.room.channelPeers().flatMap(({ id }) => (asked.has(id) ? [id] : [])));
+      if (!this.sharing()) return new Map();
+      const here = new Set(this.room.channelPeers().map(({ id }) => id));
+      return new Map([...this.asked()].filter(([id]) => here.has(id)));
     },
-    { equal: sameIds },
+    { equal: sameViewers },
   );
   readonly viewerCount = computed(() => this.viewers().size);
 
@@ -107,7 +117,7 @@ export class ScreenShare {
       const present = this.room.peers();
       untracked(() => {
         const asked = this.asked();
-        const left = new Set([...asked].filter((id) => present.has(id)));
+        const left = new Map([...asked].filter(([id]) => present.has(id)));
         if (left.size !== asked.size) this.asked.set(left);
       });
     });
@@ -139,7 +149,8 @@ export class ScreenShare {
       this.capture.set(stream);
       this.room.sharing.set(true);
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'NotAllowedError') return;
+      const refused = error instanceof DOMException && error.name === 'NotAllowedError';
+      if (refused && !deniedBySystem(error)) return;
       log('screen', `capture failed: ${String(error)}`);
       throw error;
     } finally {
@@ -152,7 +163,7 @@ export class ScreenShare {
     if (!capture) return;
     log('screen', 'stopped sharing');
     this.capture.set(null);
-    this.asked.set(new Set());
+    this.asked.set(new Map());
     this.room.sharing.set(false);
     stopTracks(capture);
   }
@@ -174,10 +185,11 @@ export class ScreenShare {
   }
 
   private receiveRequest(peerId: string, on: boolean): void {
-    if (!this.sharing() || this.asked().has(peerId) === on) return;
+    if (!this.sharing()) return;
     this.asked.update((asked) => {
-      const next = new Set(asked);
-      if (on) next.add(peerId);
+      const next = new Map(asked);
+      // Off and on can both arrive before an effect runs, as those are slow in a hidden tab.
+      if (on) next.set(peerId, ++this.requests);
       else next.delete(peerId);
       return next;
     });

@@ -19,7 +19,7 @@ function fakeRoom(...all: Peer[]) {
     watchRequests: new Subject<{ peerId: string; on: boolean }>(),
     screens: new Subject<{ peerId: string; stream: MediaStream }>(),
     askToWatch: vi.fn(),
-    connectionTo: () => undefined,
+    connectionTo: (): RTCPeerConnection | undefined => undefined,
     sendScreen: vi.fn(),
     patch(id: string, change: Partial<Peer>) {
       peers.update((map) => new Map(map).set(id, { ...map.get(id)!, ...change }));
@@ -91,6 +91,9 @@ describe('ScreenShare', () => {
     const screen = create();
     getDisplayMedia.mockRejectedValueOnce(new DOMException('', 'NotAllowedError'));
     await expect(screen.start()).resolves.toBeUndefined();
+    const denied = new DOMException('Permission denied by system', 'NotAllowedError');
+    getDisplayMedia.mockRejectedValueOnce(denied);
+    await expect(screen.start()).rejects.toThrow();
     getDisplayMedia.mockRejectedValueOnce(new DOMException('', 'NotReadableError'));
     await expect(screen.start()).rejects.toThrow();
     expect(screen.sharing()).toBe(false);
@@ -123,6 +126,22 @@ describe('ScreenShare', () => {
     expect(screen.viewerCount()).toBe(2);
     room.watchRequests.next({ peerId: 'ann', on: false });
     expect(screen.viewerCount()).toBe(1);
+  });
+
+  it('sends a new stream to someone who stops and asks again before an effect ran', async () => {
+    const screen = create(peer('ann'));
+    const connection = { getSenders: () => [], getTransceivers: () => [] };
+    room.connectionTo = () => connection as never;
+    await screen.start();
+    const ask = async (...steps: boolean[]) => {
+      steps.forEach((on) => room.watchRequests.next({ peerId: 'ann', on }));
+      TestBed.tick();
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+    await ask(true);
+    expect(room.sendScreen).toHaveBeenCalledTimes(1);
+    await ask(false, true);
+    expect(room.sendScreen).toHaveBeenCalledTimes(2);
   });
 
   it('shows only the screen it asked for', () => {

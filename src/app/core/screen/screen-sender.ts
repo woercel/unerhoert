@@ -8,7 +8,17 @@ export type ScreenLink = {
   add(peerId: string, stream: MediaStream): Promise<unknown>;
 };
 
-type Sent = { readonly capture: MediaStream; readonly connection: RTCPeerConnection };
+/**
+ * Who watches, each with the number of their request. Someone who stops watching and asks again
+ * gets a new number and with it a new stream: they have already let go of the one before.
+ */
+export type Viewers = ReadonlyMap<string, number>;
+
+type Sent = {
+  readonly capture: MediaStream;
+  readonly connection: RTCPeerConnection;
+  readonly request: number | undefined;
+};
 
 /**
  * Sends the captured screen to exactly those who watch. Each of them gets their own copy, so
@@ -16,7 +26,7 @@ type Sent = { readonly capture: MediaStream; readonly connection: RTCPeerConnect
  */
 export class ScreenSender {
   private capture: MediaStream | null = null;
-  private viewers: ReadonlySet<string> = new Set();
+  private viewers: Viewers = new Map();
   private limit: ScreenHeight = 1080;
   private readonly sent = new Map<string, Sent>();
   /** Starting and stopping for one viewer must not overlap; what comes later waits here. */
@@ -25,10 +35,11 @@ export class ScreenSender {
   constructor(private readonly link: ScreenLink) {}
 
   /** Says how things should be; resolves once they are. */
-  async update(capture: MediaStream | null, viewers: ReadonlySet<string>): Promise<void> {
+  async update(capture: MediaStream | null, viewers: Viewers): Promise<void> {
     this.capture = capture;
     this.viewers = viewers;
-    await Promise.all([...new Set([...this.sent.keys(), ...viewers])].map((id) => this.queue(id)));
+    const ids = new Set([...this.sent.keys(), ...viewers.keys()]);
+    await Promise.all([...ids].map((id) => this.queue(id)));
   }
 
   /** Fits what is sent to the current size of the capture; a shared window can be resized. */
@@ -49,16 +60,19 @@ export class ScreenSender {
   }
 
   private async settle(peerId: string): Promise<void> {
-    const wanted = this.viewers.has(peerId) ? this.capture : null;
+    const request = this.viewers.get(peerId);
+    const wanted = request === undefined ? null : this.capture;
     const connection = this.link.connection(peerId);
     const sent = this.sent.get(peerId);
-    if (sent && (sent.capture !== wanted || sent.connection !== connection)) {
+    const current =
+      sent?.capture === wanted && sent?.connection === connection && sent?.request === request;
+    if (sent && !current) {
       this.sent.delete(peerId);
       // With the connection gone there is nothing left to stop.
       if (sent.connection === connection) await stopSending(sent);
     }
     if (!wanted || !connection || this.sent.has(peerId)) return;
-    const next = { capture: wanted, connection };
+    const next = { capture: wanted, connection, request };
     this.sent.set(peerId, next);
     try {
       // A stream of its own each time: Trystero could mistake a known one for the previous share.
@@ -103,7 +117,7 @@ async function stopSending({ capture, connection }: Sent): Promise<void> {
   for (const transceiver of connection.getTransceivers()) {
     const { sender } = transceiver;
     if (!sender.track || !tracks.includes(sender.track)) continue;
-    // Without this the browser refuses to send the same track again until it is negotiated.
+    // Without this the old place would still be found for the track once it is sent again.
     await sender.replaceTrack(null).catch(() => undefined);
     transceiver.stop();
   }

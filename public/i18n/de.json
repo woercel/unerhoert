@@ -85,6 +85,7 @@
     "soundHint": "Geht nur mit Browser-Tabs in Chrome oder Edge.",
     "pick": "Bildschirm auswählen",
     "failed": "Der Bildschirm konnte nicht geteilt werden.",
+    "denied": "Dein Browser darf den Bildschirm nicht aufnehmen. Erlaube es in den Systemeinstellungen unter Datenschutz und starte den Browser neu.",
     "sharing": "Du teilst deinen Bildschirm",
     "end": "Beenden",
     "viewers": {
