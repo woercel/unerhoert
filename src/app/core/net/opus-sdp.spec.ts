@@ -40,6 +40,15 @@ describe('tuneOpus', () => {
     expect(tuned).toMatch(/a=rtpmap:111 opus\/48000\/2\r\na=fmtp:111 .*maxaveragebitrate=128000/);
   });
 
+  it('treats all audio sections alike', () => {
+    const voice = sdp('minptime=10');
+    const tuned = tuneOpus(voice + voice.replace('v=0\r\n', ''), 256_000);
+    const lines = tuned.match(/a=fmtp:111 [^\r\n]*/g);
+    expect(lines).toHaveLength(2);
+    expect(lines?.[0]).toContain('maxaveragebitrate=256000');
+    expect(lines?.[1]).toBe(lines?.[0]);
+  });
+
   it('leaves SDPs without Opus untouched', () => {
     const plain = 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n';
     expect(tuneOpus(plain, 510_000)).toBe(plain);

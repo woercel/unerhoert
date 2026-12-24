@@ -1,0 +1,27 @@
+:host {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #0b0d0b;
+}
+
+video {
+  display: block;
+  width: 100%;
+  height: var(--picture-height, auto);
+  max-height: var(--picture-max-height, none);
+  object-fit: contain;
+
+  // Until the first frame tells the real proportions.
+  &.loading {
+    aspect-ratio: 16 / 9;
+    visibility: hidden;
+  }
+}
+
+.wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}

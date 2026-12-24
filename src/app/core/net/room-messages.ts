@@ -11,7 +11,12 @@ export type PeerInfo = {
   channel: string;
   channelNumber: number | null;
   channelCreatedAt: number | null;
+  /** They show their screen to whoever asks. Older versions neither send nor know this. */
+  sharing?: boolean;
 };
+
+/** Asks someone who shares their screen to send it to us, or to stop. */
+type WatchRequest = { on: boolean };
 
 type Handlers = {
   info(peerId: string, info: PeerInfo): void;
@@ -20,6 +25,7 @@ type Handlers = {
   bye(peerId: string): void;
   setup(peerId: string): void;
   kick(peerId: string): void;
+  watch(peerId: string, on: boolean): void;
 };
 
 export type RoomMessages = ReturnType<typeof openMessages>;
@@ -41,7 +47,9 @@ export function openMessages(room: Room, on: Handlers) {
   setup.onMessage = (_, { peerId }) => on.setup(peerId);
   const kick = room.makeAction<string>('kick');
   kick.onMessage = (_, { peerId }) => on.kick(peerId);
-  return { info, channel, roster, bye, setup, kick };
+  const watch = room.makeAction<WatchRequest>('watch');
+  watch.onMessage = (message, { peerId }) => on.watch(peerId, message?.on === true);
+  return { info, channel, roster, bye, setup, kick, watch };
 }
 
 type ReceivedInfo = {
@@ -49,6 +57,7 @@ type ReceivedInfo = {
   anonymous: boolean;
   muted: boolean;
   channel: string;
+  sharing: boolean;
   /** Announces the channel they are in, in case we have not heard of it yet. */
   created: ChannelMessage | null;
 };
@@ -64,6 +73,7 @@ export function readInfo(raw: unknown): ReceivedInfo | null {
     anonymous: Boolean(info.anonymous),
     muted: Boolean(info.muted),
     channel,
+    sharing: info.sharing === true,
     created:
       typeof number === 'number' && typeof createdAt === 'number'
         ? { op: 'create', channel: { id: channel, number, createdAt } }

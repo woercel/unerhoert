@@ -60,6 +60,13 @@ describe('readPeerStats', () => {
     expect(readPeerStats(report(now), previous, 1000).stats.lossPercent).toBeCloseTo(30);
   });
 
+  it('reports the voice, not the sound of a shared screen', () => {
+    const { in: voice, ...rest } = base;
+    const screen = { ...voice, mid: '10', bytesReceived: 999_999 };
+    const both = { ...rest, screen, voice: { ...voice, mid: '2' } };
+    expect(readPeerStats(report(both), undefined, 0).sample.bytesIn).toBe(125_000);
+  });
+
   it('detects relayed and IPv6 routes', () => {
     const relayed = { ...base, l: { type: 'local-candidate', candidateType: 'relay' } };
     expect(readPeerStats(report(relayed), undefined, 0).stats.route).toBe('relay');

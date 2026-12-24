@@ -10,8 +10,14 @@ describe('readInfo', () => {
       anonymous: false,
       muted: true,
       channel: 'lobby',
+      sharing: false,
       created: null,
     });
+  });
+
+  it('knows who shares their screen', () => {
+    expect(readInfo({ ...lobby, sharing: true })?.sharing).toBe(true);
+    expect(readInfo({ ...lobby, sharing: 'yes' })?.sharing).toBe(false);
   });
 
   it('knows a stand-in from a real name', () => {
@@ -33,6 +39,7 @@ describe('readInfo', () => {
       anonymous: false,
       muted: false,
       channel: 'lobby',
+      sharing: false,
       created: null,
     });
     expect(readInfo(null)).toBeNull();

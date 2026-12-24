@@ -1,0 +1,51 @@
+@if (screen.sharing()) {
+  <button
+    matIconButton
+    class="on"
+    (click)="screen.stop()"
+    [matTooltip]="'screen.stop' | translate"
+    [attr.aria-label]="'screen.stop' | translate"
+  >
+    <mat-icon>stop_screen_share</mat-icon>
+  </button>
+} @else {
+  <button
+    matIconButton
+    #trigger="matMenuTrigger"
+    [matMenuTriggerFor]="menu"
+    [matTooltip]="'screen.share' | translate"
+    [attr.aria-label]="'screen.share' | translate"
+  >
+    <mat-icon>screen_share</mat-icon>
+  </button>
+
+  <mat-menu #menu="matMenu" yPosition="above">
+    <div class="menu" (click)="$event.stopPropagation()" (keydown)="keepKeys($event)">
+      <div class="title">{{ 'screen.share' | translate }}</div>
+      <mat-button-toggle-group
+        hideSingleSelectionIndicator
+        [(ngModel)]="settings.screenHeight"
+        [attr.aria-label]="'screen.quality' | translate"
+      >
+        @for (height of heights; track height) {
+          <mat-button-toggle [value]="height">{{ height }}p</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      <div class="row">
+        <div>
+          <span id="screen-sound-label">{{ 'screen.sound' | translate }}</span>
+          <p id="screen-sound-hint">{{ 'screen.soundHint' | translate }}</p>
+        </div>
+        <mat-slide-toggle
+          [(ngModel)]="settings.screenSound"
+          aria-labelledby="screen-sound-label"
+          aria-describedby="screen-sound-hint"
+        />
+      </div>
+      <button matButton="filled" (click)="trigger.closeMenu(); start()">
+        <mat-icon>screen_share</mat-icon>
+        {{ 'screen.pick' | translate }}
+      </button>
+    </div>
+  </mat-menu>
+}

@@ -1,6 +1,7 @@
 import { Injectable, WritableSignal, computed, effect, signal } from '@angular/core';
 import { GATE_OFF_DB, isGateEnabled } from './audio/levels';
 import { DEFAULT_MUTE_KEY, KeyBinding } from './hotkey/key-binding';
+import { ScreenHeight } from './screen/screen-size';
 import { readStored, writeStored } from './storage';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -30,5 +31,9 @@ export class Settings {
   /** The recording setup was offered once after joining; it is not offered again unasked. */
   readonly setupOffered = persisted('setupOffered', false);
   readonly muteKey = persisted<KeyBinding>('muteKey', DEFAULT_MUTE_KEY);
+  /** The most the shorter side of a shared screen is sent with, in pixels. */
+  readonly screenHeight = persisted<ScreenHeight>('screenHeight', 1080);
+  /** Ask the browser for the sound along with the picture. */
+  readonly screenSound = persisted('screenSound', false);
   readonly theme = persisted<ThemeMode>('theme', 'system');
 }

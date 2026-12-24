@@ -1,26 +1,89 @@
 :host {
+  position: relative;
   display: block;
+  container-type: inline-size;
 }
 
+/* Lies under the whole row; the row lets clicks through to it. */
 .trigger {
-  display: block;
-  width: 100%;
+  position: absolute;
+  inset: 0;
   padding: 0;
   border: 0;
   border-radius: var(--row-radius, var(--mat-sys-corner-medium));
   background: none;
-  color: inherit;
-  font: inherit;
-  text-align: inherit;
   cursor: pointer;
 
-  &:hover app-member-row:not(.speaking) {
+  & + app-member-row {
+    pointer-events: none;
+  }
+
+  &:hover + app-member-row:not(.speaking) {
     background: var(--mat-sys-surface-container-highest);
   }
 
   &:focus-visible {
     outline: 2px solid var(--mat-sys-primary);
     outline-offset: 2px;
+  }
+}
+
+.watch {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: var(--mat-sys-corner-full);
+  background: none;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-medium);
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+
+  /* A finger gets the full height of the row. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -11px -4px;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  &.on {
+    border-color: transparent;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+@container (max-width: 420px) {
+  .watch {
+    width: 36px;
+    padding: 0;
+
+    span {
+      display: none;
+    }
   }
 }
 

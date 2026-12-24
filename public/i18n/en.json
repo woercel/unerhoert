@@ -77,6 +77,32 @@
     "mute": "Mute ({{key}})",
     "unmute": "Unmute ({{key}})"
   },
+  "screen": {
+    "share": "Share screen",
+    "stop": "Stop sharing",
+    "quality": "Resolution",
+    "sound": "Include sound",
+    "soundHint": "Only works with browser tabs in Chrome or Edge.",
+    "pick": "Choose a screen",
+    "failed": "Your screen could not be shared.",
+    "sharing": "You are sharing your screen",
+    "end": "Stop",
+    "viewers": {
+      "none": "Nobody is watching",
+      "one": "One person is watching",
+      "many": "{{count}} are watching"
+    },
+    "watch": "Watch",
+    "watching": "Watching",
+    "watchName": "Watch the screen of {{name}}",
+    "of": "Screen of {{name}}",
+    "choose": "Shared screens",
+    "loading": "Loading the picture…",
+    "silence": "Mute the sound of the screen",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "close": "Stop watching"
+  },
   "self": {
     "youShort": "you",
     "gate": "Voice threshold",

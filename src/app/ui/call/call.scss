@@ -4,6 +4,61 @@
   margin: 0 auto;
 }
 
+:host(.wide) {
+  max-width: none;
+}
+
+// The bar about the own screen, with the space below it.
+.sharing + .staged {
+  --sharing-height: 68px;
+}
+
+.staged {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 24%, 340px);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .staged {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sharing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 720px;
+  box-sizing: border-box;
+  margin: 0 auto 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--mat-sys-corner-extra-large);
+  background: var(--quote);
+  color: #2a1f00;
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+  }
+
+  div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  strong {
+    display: block;
+    font-weight: 500;
+  }
+
+  button {
+    --mat-button-filled-container-color: #2a1f00;
+    --mat-button-filled-label-text-color: #fff;
+  }
+}
+
 .notice {
   display: flex;
   align-items: center;
@@ -69,7 +124,7 @@
   position: fixed;
   left: 50%;
   bottom: 24px;
-  z-index: 3;
+  z-index: 6;
   display: flex;
   gap: 8px;
   padding: 6px;
@@ -78,7 +133,7 @@
   box-shadow: var(--mat-sys-level2);
   transform: translateX(-50%);
 
-  button {
+  > button {
     width: 52px;
     height: 52px;
     padding: 14px;

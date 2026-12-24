@@ -21,6 +21,7 @@ import { MuteHotkey } from './core/hotkey/mute-hotkey';
 import { I18n } from './core/i18n/language';
 import { inviteLink, parseInvite, sameRoom } from './core/invite';
 import { RoomService } from './core/net/room';
+import { ScreenShare } from './core/screen/screen-share';
 import { Theme } from './core/theme';
 import { Call } from './ui/call/call';
 import { Feedback } from './ui/feedback';
@@ -53,6 +54,7 @@ const SPLASH_FADE_MS = 400;
 })
 export class App {
   protected readonly room = inject(RoomService);
+  protected readonly screen = inject(ScreenShare);
   private readonly clipboard = inject(Clipboard);
   private readonly feedback = inject(Feedback);
   private readonly i18n = inject(I18n);

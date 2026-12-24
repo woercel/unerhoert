@@ -1,0 +1,47 @@
+<app-screen-picture (dblclick)="close.emit()" />
+
+<div class="hud top">
+  <span class="title">{{ 'screen.of' | translate: { name: screen.watchedPeer()?.name } }}</span>
+  @if (next(); as peer) {
+    <button
+      matIconButton
+      (click)="screen.watch(peer.id)"
+      [matTooltip]="'screen.of' | translate: { name: peer.name }"
+      [attr.aria-label]="'screen.of' | translate: { name: peer.name }"
+    >
+      <mat-icon>swap_horiz</mat-icon>
+    </button>
+  }
+  @if (screen.hasSound()) {
+    <button
+      matIconButton
+      (click)="screen.silenced.set(!screen.silenced())"
+      [attr.aria-pressed]="screen.silenced()"
+      [matTooltip]="'screen.silence' | translate"
+      [attr.aria-label]="'screen.silence' | translate"
+    >
+      <mat-icon>{{ screen.silenced() ? 'volume_off' : 'volume_up' }}</mat-icon>
+    </button>
+  }
+  <button
+    matIconButton
+    (click)="close.emit()"
+    [matTooltip]="'screen.exitFullscreen' | translate"
+    [attr.aria-label]="'screen.exitFullscreen' | translate"
+  >
+    <mat-icon>fullscreen_exit</mat-icon>
+  </button>
+</div>
+
+<div class="hud faces">
+  @for (face of faces(); track face.id) {
+    <img
+      [src]="face.avatar"
+      [alt]="face.name"
+      [matTooltip]="face.name"
+      [class.speaking]="room.speakingPeers().has(face.id)"
+    />
+  }
+</div>
+
+<div class="hud"><ng-content /></div>

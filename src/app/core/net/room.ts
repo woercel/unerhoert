@@ -47,6 +47,8 @@ const RECONNECT_MS = 15_000;
 const GOODBYE_WAIT_MS = 300;
 /** One peer asking again and again to set up the recording is shown once in this time. */
 const SETUP_REQUEST_QUIET_MS = 60_000;
+/** Marks a stream as a screen; one without it is a voice. */
+const SCREEN = { kind: 'screen' };
 /** How often the state of the signalling relays goes into the log. */
 const RELAY_LOG_INTERVAL_MS = 60_000;
 
@@ -66,6 +68,8 @@ export type Peer = {
   name: string | null;
   muted: boolean;
   channel: string;
+  /** They show their screen to whoever asks. */
+  sharing: boolean;
   hasAudio: boolean;
   volume: number;
   stats: PeerStats | null;
@@ -131,9 +135,19 @@ export class RoomService {
   readonly setupRequests = new Subject<string>();
   /** Someone removed us from the room; carries their name. */
   readonly kicked = new Subject<string>();
+  /** We show our screen; the others are told so. */
+  readonly sharing = signal(false);
+  /** Someone wants to see our screen, or no longer does. */
+  readonly watchRequests = new Subject<{ peerId: string; on: boolean }>();
+  /** Someone's screen arrived. */
+  readonly screens = new Subject<{ peerId: string; stream: MediaStream }>();
 
   readonly channel = computed(() => resolveChannel(this.channelState(), this.selectedChannel()));
   readonly peerList = computed(() => [...this.peers().values()]);
+  /** The others in our channel. */
+  readonly channelPeers = computed(() =>
+    this.peerList().filter((peer) => this.inOwnChannel(peer.channel)),
+  );
   /** Everyone in the room as far as we know, including those still connecting. */
   readonly roster = computed<Peer[]>(() => [
     ...this.peerList(),
@@ -142,6 +156,7 @@ export class RoomService {
       name: peer.name,
       muted: peer.muted,
       channel: peer.channel,
+      sharing: false,
       hasAudio: false,
       volume: peer.volume,
       stats: null,
@@ -193,6 +208,7 @@ export class RoomService {
       channel: this.channel(),
       channelNumber: channel?.number ?? null,
       channelCreatedAt: channel?.createdAt ?? null,
+      sharing: this.sharing(),
     };
   });
 
@@ -270,11 +286,15 @@ export class RoomService {
         bye: (peerId) => this.receiveBye(peerId),
         setup: (peerId) => this.receiveSetupRequest(peerId),
         kick: (peerId) => this.receiveKick(peerId),
+        watch: (peerId, on) => this.watchRequests.next({ peerId, on }),
       });
 
       room.onPeerJoin = (peerId) => this.welcome(peerId, stream);
       room.onPeerLeave = (peerId) => this.peerLeft(peerId);
-      room.onPeerStream = (remote, peerId) => this.attachStream(peerId, remote);
+      room.onPeerStream = (remote, peerId, metadata) => {
+        if (isScreen(metadata)) this.screens.next({ peerId, stream: remote });
+        else this.attachStream(peerId, remote);
+      };
 
       this.statsTimer = setInterval(() => this.tick(), STATS_INTERVAL_MS);
       this.relayLogTimer = setInterval(
@@ -441,6 +461,24 @@ export class RoomService {
     void this.leave();
   }
 
+  /** Asks someone who shares their screen to send it to us, or to stop. */
+  askToWatch(peerId: string, on: boolean): void {
+    if (!this.peers().has(peerId)) return;
+    void this.messages?.watch.send({ on }, { target: peerId });
+  }
+
+  connectionTo(peerId: string): RTCPeerConnection | undefined {
+    return this.room?.getPeers()[peerId];
+  }
+
+  /**
+   * Sends a screen to someone who asked for it, and only to them: older versions would take it
+   * for a new voice.
+   */
+  async sendScreen(peerId: string, stream: MediaStream): Promise<void> {
+    await Promise.all(this.room?.addStream(stream, { target: peerId, metadata: SCREEN }) ?? []);
+  }
+
   analyserFor(peerId: string): AnalyserNode | null {
     return this.runtime.get(peerId)?.playback?.analyser ?? null;
   }
@@ -492,8 +530,8 @@ export class RoomService {
     const info = readInfo(raw);
     if (!info) return;
     if (info.created) this.applyChannel(info.created);
-    const { name, muted, channel } = info;
-    const patch: Partial<Peer> = { name, muted, channel };
+    const { name, muted, channel, sharing } = info;
+    const patch: Partial<Peer> = { name, muted, channel, sharing };
     const runtime = this.runtimeFor(peerId);
     const firstInfo = !runtime.introduced;
     runtime.introduced = true;
@@ -615,6 +653,7 @@ export class RoomService {
         name: null,
         muted: false,
         channel: LOBBY,
+        sharing: false,
         hasAudio: false,
         volume: 100,
         stats: null,
@@ -680,6 +719,10 @@ export class RoomService {
       return next;
     });
   }
+}
+
+function isScreen(metadata: unknown): boolean {
+  return (metadata as Partial<typeof SCREEN> | undefined)?.kind === SCREEN.kind;
 }
 
 function without<T>(map: ReadonlyMap<string, T>, key: string): ReadonlyMap<string, T> {

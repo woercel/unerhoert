@@ -1,0 +1,201 @@
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { AudioEngine, Playback } from '../audio/audio-engine';
+import { log, shortId } from '../diagnostics/log';
+import { RoomService } from '../net/room';
+import { Settings } from '../settings';
+import { ScreenSender } from './screen-sender';
+import { SCREEN_FPS } from './screen-size';
+
+/** A shared window can be resized at any time and no event tells us. */
+const FIT_INTERVAL_MS = 1000;
+
+/** Options newer than TypeScript's own types; browsers without them ignore them. */
+type DisplayOptions = DisplayMediaStreamOptions & {
+  selfBrowserSurface?: 'include' | 'exclude';
+  surfaceSwitching?: 'include' | 'exclude';
+  systemAudio?: 'include' | 'exclude';
+  windowAudio?: 'exclude' | 'window' | 'system';
+};
+
+function displayOptions(sound: boolean): DisplayOptions {
+  return {
+    // No size here: asking for one could crop or stretch. The sender scales it down instead.
+    video: { frameRate: { ideal: SCREEN_FPS, max: SCREEN_FPS } },
+    audio: sound && { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    selfBrowserSurface: 'exclude',
+    surfaceSwitching: 'include',
+    // The sound of the whole system contains everyone's voices; they would hear themselves.
+    systemAudio: 'exclude',
+    windowAudio: 'exclude',
+  };
+}
+
+const sameIds = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+  a.size === b.size && [...a].every((id) => b.has(id));
+
+/**
+ * Showing our screen and watching someone else's, both only within the own channel. A picture is
+ * sent once someone asks to see it. Everyone watches one screen at a time.
+ */
+@Injectable({ providedIn: 'root' })
+export class ScreenShare {
+  private readonly room = inject(RoomService);
+  private readonly settings = inject(Settings);
+  private readonly audio = inject(AudioEngine);
+
+  /** Phones on Android can watch but not share. */
+  readonly supported =
+    typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getDisplayMedia);
+
+  private readonly capture = signal<MediaStream | null>(null);
+  private picking = false;
+  /** Who asked to see our screen. They may be in another channel by now. */
+  private readonly asked = signal<ReadonlySet<string>>(new Set());
+  private readonly sender = new ScreenSender({
+    connection: (peerId) => this.room.connectionTo(peerId),
+    add: (peerId, stream) => this.room.sendScreen(peerId, stream),
+  });
+
+  readonly sharing = computed(() => this.capture() !== null);
+  private readonly viewers = computed<ReadonlySet<string>>(
+    () => {
+      if (!this.sharing()) return new Set();
+      const asked = this.asked();
+      return new Set(this.room.channelPeers().flatMap(({ id }) => (asked.has(id) ? [id] : [])));
+    },
+    { equal: sameIds },
+  );
+  readonly viewerCount = computed(() => this.viewers().size);
+
+  /** Everyone in our channel who shows their screen right now. */
+  readonly sharers = computed(() => this.room.channelPeers().filter((peer) => peer.sharing));
+  /** Whose screen we look at. */
+  readonly watched = signal<string | null>(null);
+  readonly watchedPeer = computed(
+    () => this.sharers().find((peer) => peer.id === this.watched()) ?? null,
+  );
+  /** Their picture, null until it arrives. */
+  readonly picture = signal<MediaStream | null>(null);
+  private readonly sound = signal<Playback | null>(null);
+  readonly hasSound = computed(() => this.sound() !== null);
+  readonly silenced = signal(false);
+
+  constructor() {
+    this.room.watchRequests.subscribe(({ peerId, on }) => this.receiveRequest(peerId, on));
+    this.room.screens.subscribe(({ peerId, stream }) => this.receivePicture(peerId, stream));
+
+    effect(() => {
+      const [capture, viewers] = [this.capture(), this.viewers()];
+      untracked(() => void this.sender.update(capture, viewers));
+    });
+    effect((onCleanup) => {
+      if (!this.sharing()) return;
+      const fit = () => void this.sender.fit(this.settings.screenHeight());
+      untracked(fit);
+      const timer = setInterval(fit, FIT_INTERVAL_MS);
+      onCleanup(() => clearInterval(timer));
+    });
+    // They stopped, left or one of us changed the channel.
+    effect(() => {
+      if (this.watched() !== null && !this.watchedPeer()) untracked(() => this.stopWatching());
+    });
+    effect(() => {
+      const silenced = this.silenced();
+      this.sound()?.setGain(silenced ? 0 : 1);
+    });
+    effect(() => {
+      const present = this.room.peers();
+      untracked(() => {
+        const asked = this.asked();
+        const left = new Set([...asked].filter((id) => present.has(id)));
+        if (left.size !== asked.size) this.asked.set(left);
+      });
+    });
+    effect(() => {
+      if (this.room.status() !== 'joined') untracked(() => this.stop());
+    });
+  }
+
+  /** Lets the browser ask what to show. Rejects if that fails; cancelling is not a failure. */
+  async start(): Promise<void> {
+    if (this.sharing() || this.picking) return;
+    this.picking = true;
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia(
+        displayOptions(this.settings.screenSound()),
+      );
+      if (this.room.status() !== 'joined') {
+        stopTracks(stream);
+        return;
+      }
+      const [track] = stream.getVideoTracks();
+      const { width, height } = track.getSettings();
+      const sound = stream.getAudioTracks().length ? ' with sound' : '';
+      log('screen', `sharing ${width}x${height}${sound}`);
+      // The browser has its own button to end it.
+      track.addEventListener('ended', () => {
+        if (this.capture() === stream) this.stop();
+      });
+      this.capture.set(stream);
+      this.room.sharing.set(true);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'NotAllowedError') return;
+      log('screen', `capture failed: ${String(error)}`);
+      throw error;
+    } finally {
+      this.picking = false;
+    }
+  }
+
+  stop(): void {
+    const capture = this.capture();
+    if (!capture) return;
+    log('screen', 'stopped sharing');
+    this.capture.set(null);
+    this.asked.set(new Set());
+    this.room.sharing.set(false);
+    stopTracks(capture);
+  }
+
+  watch(peerId: string): void {
+    if (this.watched() === peerId) return;
+    this.stopWatching();
+    log('screen', `watching ${shortId(peerId)}`);
+    this.watched.set(peerId);
+    this.room.askToWatch(peerId, true);
+  }
+
+  stopWatching(): void {
+    const peerId = this.watched();
+    if (peerId === null) return;
+    this.watched.set(null);
+    this.show(null);
+    this.room.askToWatch(peerId, false);
+  }
+
+  private receiveRequest(peerId: string, on: boolean): void {
+    if (!this.sharing() || this.asked().has(peerId) === on) return;
+    this.asked.update((asked) => {
+      const next = new Set(asked);
+      if (on) next.add(peerId);
+      else next.delete(peerId);
+      return next;
+    });
+  }
+
+  /** Only what we asked for is shown; anything else came too late or uninvited. */
+  private receivePicture(peerId: string, stream: MediaStream): void {
+    if (peerId === this.watched()) this.show(stream);
+  }
+
+  private show(stream: MediaStream | null): void {
+    this.sound()?.dispose();
+    const audio = stream?.getAudioTracks() ?? [];
+    this.sound.set(audio.length ? this.audio.createPlayback(new MediaStream(audio)) : null);
+    this.picture.set(stream);
+  }
+}
+
+function stopTracks(stream: MediaStream): void {
+  stream.getTracks().forEach((track) => track.stop());
+}

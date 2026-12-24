@@ -19,6 +19,8 @@ import { LevelMeter } from '../../level-meter/level-meter';
         <span class="note">{{ note }}</span>
       }
     </span>
+    <!-- What belongs to the person stands before the meter, so that all meters stay in line. -->
+    <ng-content />
     @if (!away()) {
       <div
         class="meter"

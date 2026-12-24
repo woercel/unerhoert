@@ -1,0 +1,42 @@
+<div class="bar">
+  <div class="people" role="group" [attr.aria-label]="'screen.choose' | translate">
+    @for (peer of screen.sharers(); track peer.id) {
+      <button
+        class="person"
+        [attr.aria-pressed]="peer.id === screen.watched()"
+        (click)="screen.watch(peer.id)"
+      >
+        <img [src]="avatar(peer.name)" alt="" />
+        <span>{{ peer.name }}</span>
+      </button>
+    }
+  </div>
+  @if (screen.hasSound()) {
+    <button
+      matIconButton
+      (click)="screen.silenced.set(!screen.silenced())"
+      [attr.aria-pressed]="screen.silenced()"
+      [matTooltip]="'screen.silence' | translate"
+      [attr.aria-label]="'screen.silence' | translate"
+    >
+      <mat-icon>{{ screen.silenced() ? 'volume_off' : 'volume_up' }}</mat-icon>
+    </button>
+  }
+  <button
+    matIconButton
+    (click)="expand.emit()"
+    [matTooltip]="'screen.fullscreen' | translate"
+    [attr.aria-label]="'screen.fullscreen' | translate"
+  >
+    <mat-icon>fullscreen</mat-icon>
+  </button>
+  <button
+    matIconButton
+    (click)="screen.stopWatching()"
+    [matTooltip]="'screen.close' | translate"
+    [attr.aria-label]="'screen.close' | translate"
+  >
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+<app-screen-picture (dblclick)="expand.emit()" />

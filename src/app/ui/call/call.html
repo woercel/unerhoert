@@ -5,51 +5,82 @@
   </p>
 }
 
-<div class="channels">
-  @for (channel of channels(); track channel.id) {
-    <app-channel-card
-      [channel]="channel"
-      [selfName]="selfName()"
-      (enter)="room.enterChannel(channel.id)"
-      (remove)="deleteGroup(channel)"
-    />
-  }
-  <button class="new-group" (click)="room.createGroup()">
-    <mat-icon>add</mat-icon>
-    <span>{{ 'call.newGroup' | translate }}</span>
-  </button>
-</div>
-
-@if (room.roster().length === 0 && !room.offline()) {
-  <p class="alone">
-    @if (room.searching()) {
-      <mat-progress-spinner mode="indeterminate" diameter="16" strokeWidth="2" />
-      {{ 'call.searching' | translate }}
-    } @else {
-      {{ 'call.alone' | translate }}
-    }
-  </p>
+@if (screen.sharing()) {
+  <div class="sharing" role="status">
+    <mat-icon>screen_share</mat-icon>
+    <div>
+      <strong>{{ 'screen.sharing' | translate }}</strong>
+      <span>{{ viewersLabel() }}</span>
+    </div>
+    <button matButton="filled" (click)="screen.stop()">{{ 'screen.end' | translate }}</button>
+  </div>
 }
 
-<div class="dock">
-  <button
-    matIconButton
-    class="mute"
-    [class.off]="audio.muted()"
-    (click)="toggleMute()"
-    [matTooltip]="muteLabel()"
-    [attr.aria-label]="muteLabel()"
-    [attr.aria-pressed]="audio.muted()"
-  >
-    <mat-icon>{{ audio.muted() ? 'mic_off' : 'mic' }}</mat-icon>
-  </button>
-  <button
-    matIconButton
-    class="leave"
-    (click)="room.leave()"
-    [matTooltip]="'self.leave' | translate"
-    [attr.aria-label]="'self.leave' | translate"
-  >
-    <mat-icon>call_end</mat-icon>
-  </button>
+<div class="content" [class.staged]="view() === 'stage'" [inert]="view() === 'cinema'">
+  @if (view() === 'stage') {
+    <app-stage (expand)="expanded.set(true)" />
+  }
+  <div>
+    <div class="channels">
+      @for (channel of channels(); track channel.id) {
+        <app-channel-card
+          [channel]="channel"
+          [selfName]="selfName()"
+          (enter)="room.enterChannel(channel.id)"
+          (remove)="deleteGroup(channel)"
+        />
+      }
+      <button class="new-group" (click)="room.createGroup()">
+        <mat-icon>add</mat-icon>
+        <span>{{ 'call.newGroup' | translate }}</span>
+      </button>
+    </div>
+
+    @if (room.roster().length === 0 && !room.offline()) {
+      <p class="alone">
+        @if (room.searching()) {
+          <mat-progress-spinner mode="indeterminate" diameter="16" strokeWidth="2" />
+          {{ 'call.searching' | translate }}
+        } @else {
+          {{ 'call.alone' | translate }}
+        }
+      </p>
+    }
+  </div>
 </div>
+
+<ng-template #dock>
+  <div class="dock">
+    <button
+      matIconButton
+      class="mute"
+      [class.off]="audio.muted()"
+      (click)="toggleMute()"
+      [matTooltip]="muteLabel()"
+      [attr.aria-label]="muteLabel()"
+      [attr.aria-pressed]="audio.muted()"
+    >
+      <mat-icon>{{ audio.muted() ? 'mic_off' : 'mic' }}</mat-icon>
+    </button>
+    @if (screen.supported) {
+      <app-share-button />
+    }
+    <button
+      matIconButton
+      class="leave"
+      (click)="room.leave()"
+      [matTooltip]="'self.leave' | translate"
+      [attr.aria-label]="'self.leave' | translate"
+    >
+      <mat-icon>call_end</mat-icon>
+    </button>
+  </div>
+</ng-template>
+
+@if (view() === 'cinema') {
+  <app-cinema (close)="closeCinema()">
+    <ng-container [ngTemplateOutlet]="dock" />
+  </app-cinema>
+} @else {
+  <ng-container [ngTemplateOutlet]="dock" />
+}

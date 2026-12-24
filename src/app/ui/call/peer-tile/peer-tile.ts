@@ -18,6 +18,7 @@ import { PEER_VOLUME_MAX } from '../../../core/audio/levels';
 import { I18n } from '../../../core/i18n/language';
 import { Peer, RoomService } from '../../../core/net/room';
 import { PeerStats, Route } from '../../../core/net/peer-stats';
+import { ScreenShare } from '../../../core/screen/screen-share';
 import { Feedback } from '../../feedback';
 import { MemberRow } from '../member-row/member-row';
 
@@ -43,7 +44,9 @@ export class PeerTile {
   private readonly room = inject(RoomService);
   private readonly i18n = inject(I18n);
   private readonly feedback = inject(Feedback);
+  private readonly screen = inject(ScreenShare);
   protected readonly volumeMax = PEER_VOLUME_MAX;
+  protected readonly watching = computed(() => this.screen.watched() === this.peer().id);
   protected readonly speaking = computed(() => this.room.speakingPeers().has(this.peer().id));
 
   constructor() {
@@ -70,6 +73,11 @@ export class PeerTile {
 
   protected setVolume(volume: number): void {
     this.room.setVolume(this.peer().id, volume);
+  }
+
+  protected toggleWatching(): void {
+    if (this.watching()) this.screen.stopWatching();
+    else this.screen.watch(this.peer().id);
   }
 
   protected requestSetup(): void {

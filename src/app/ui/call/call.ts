@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -11,9 +19,19 @@ import { channelName } from '../../core/i18n/labels';
 import { I18n } from '../../core/i18n/language';
 import { CLOCK_WARN_S } from '../../core/net/clock';
 import { RoomService } from '../../core/net/room';
+import { ScreenShare } from '../../core/screen/screen-share';
 import { Settings } from '../../core/settings';
 import { Feedback } from '../feedback';
 import { ChannelCard, ChannelView } from './channel-card/channel-card';
+import { Cinema } from './cinema/cinema';
+import { ShareButton } from './share-button/share-button';
+import { Stage } from './stage/stage';
+
+/**
+ * Whether a screen we watch first shows on the stage next to the channels. Without it, watching
+ * opens the cinema right away and closing the cinema ends it; the `stage` folder can then go.
+ */
+const WITH_STAGE: boolean = true;
 
 type Notice = { icon: string; key: string; params?: Record<string, number> };
 
@@ -24,20 +42,40 @@ type Notice = { icon: string; key: string; params?: Record<string, number> };
     MatIconModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
+    NgTemplateOutlet,
     TranslatePipe,
     ChannelCard,
+    Cinema,
+    ShareButton,
+    Stage,
   ],
   templateUrl: './call.html',
   styleUrl: './call.scss',
+  host: { '[class.wide]': "view() === 'stage'" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Call {
   protected readonly room = inject(RoomService);
   protected readonly audio = inject(AudioEngine);
   protected readonly hotkey = inject(MuteHotkey);
+  protected readonly screen = inject(ScreenShare);
   private readonly settings = inject(Settings);
   private readonly feedback = inject(Feedback);
   private readonly i18n = inject(I18n);
+
+  /** The cinema was opened from the stage. */
+  protected readonly expanded = signal(false);
+  /** Where the screen we watch is shown. */
+  protected readonly view = computed<'stage' | 'cinema' | null>(() => {
+    if (!this.screen.watchedPeer()) return null;
+    return WITH_STAGE && !this.expanded() ? 'stage' : 'cinema';
+  });
+
+  protected readonly viewersLabel = computed(() => {
+    const count = this.screen.viewerCount();
+    const key = count === 0 ? 'none' : count === 1 ? 'one' : 'many';
+    return this.i18n.text(`screen.viewers.${key}`, { count });
+  });
 
   protected readonly selfName = computed(
     () => this.settings.name().trim() || this.i18n.text('peer.anonymous'),
@@ -88,6 +126,18 @@ export class Call {
       };
     });
   });
+
+  constructor() {
+    // The next screen starts on the stage again.
+    effect(() => {
+      if (!this.screen.watchedPeer()) this.expanded.set(false);
+    });
+  }
+
+  protected closeCinema(): void {
+    if (WITH_STAGE) this.expanded.set(false);
+    else this.screen.stopWatching();
+  }
 
   protected toggleMute(): void {
     this.audio.muted.update((muted) => !muted);

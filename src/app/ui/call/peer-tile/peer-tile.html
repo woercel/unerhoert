@@ -12,16 +12,29 @@
     class="trigger"
     #trigger="matMenuTrigger"
     [matMenuTriggerFor]="menu"
+    [attr.aria-label]="name()"
     (click)="$event.stopPropagation()"
+  ></button>
+  <app-member-row
+    [name]="name()"
+    [muted]="peer().muted"
+    [speaking]="speaking()"
+    [analyser]="analyser()"
+    (levelSpeaking)="reportSpeaking($event)"
   >
-    <app-member-row
-      [name]="name()"
-      [muted]="peer().muted"
-      [speaking]="speaking()"
-      [analyser]="analyser()"
-      (levelSpeaking)="reportSpeaking($event)"
-    />
-  </button>
+    @if (peer().sharing) {
+      <button
+        class="watch"
+        [class.on]="watching()"
+        [attr.aria-pressed]="watching()"
+        [attr.aria-label]="'screen.watchName' | translate: { name: name() }"
+        (click)="toggleWatching()"
+      >
+        <mat-icon>{{ watching() ? 'visibility' : 'screen_share' }}</mat-icon>
+        <span>{{ (watching() ? 'screen.watching' : 'screen.watch') | translate }}</span>
+      </button>
+    }
+  </app-member-row>
 
   <mat-menu #menu="matMenu" class="peer-menu">
     <div class="menu" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">

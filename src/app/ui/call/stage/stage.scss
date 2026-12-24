@@ -1,0 +1,73 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.people {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.person {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  max-width: 200px;
+  min-height: 44px;
+  padding: 0 16px 0 6px;
+  border: 0;
+  border-radius: var(--mat-sys-corner-full);
+  background: var(--mat-sys-surface-container-low);
+  color: inherit;
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+
+  img {
+    flex: none;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    padding: 3px;
+    border-radius: 50%;
+    background: var(--mat-sys-surface-container-highest);
+    image-rendering: pixelated;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+app-screen-picture {
+  // Header, spacing, the row above and the dock take 245px, so that the page does not scroll.
+  --picture-max-height: calc(100dvh - 245px - var(--sharing-height, 0px));
+
+  border-radius: var(--mat-sys-corner-large);
+}

@@ -26,6 +26,15 @@ It is worth the minute.
   volume and voice threshold. You can also ask others in the room to run it.
 - Master volume and a separate volume for each person
 
+**Screen sharing**
+
+- Share a screen, a window or a browser tab with your channel, in 720p or 1080p at 30 fps
+- The picture keeps its proportions: an ultrawide screen arrives as an ultrawide picture
+- Sound can be included for browser tabs in Chrome and Edge
+- Watch next to the channels or in full screen. If several people share, you choose whose screen
+  you see.
+- Phones can watch. Browsers on Android cannot share.
+
 **Rooms**
 
 - A lobby and any number of channels. You only hear the people in your own channel.
@@ -54,11 +63,13 @@ This has consequences worth knowing:
 - **The link is the key.** It contains the room name, password and connection method. Anyone who
   has it can join. All of that is in the part after the `#`, which browsers do not send to the web
   server.
-- **Audio is encrypted** between the browsers, as always with WebRTC. The connection details that
+- **Audio and shared screens are encrypted** between the browsers, as always with WebRTC. The connection details that
   pass through the relays are encrypted with a key derived from the room and its password.
 - **The others can see your IP address**, because you are connected to them directly.
 - **Upload grows with the channel.** Each listener gets their own copy: at 128 kbit/s and four
-  listeners, that is about 0.5 Mbit/s.
+  listeners, that is about 0.5 Mbit/s. A shared screen is only sent to those who watch it, but takes
+  far more: up to 2.5 Mbit/s for each viewer in 720p and 6 Mbit/s in 1080p, up to twice that for
+  ultrawide screens.
 - **Some networks do not work.** There is no TURN server to fall back on when a firewall or
   router prevents a direct connection.
 
@@ -103,6 +114,7 @@ That tab then sends a stereo test tone instead of the microphone.
 src/app/core/
   audio/          microphone, playback, levels, recording measurement, sounds
   net/            room, peers, signalling, audio routing, WebRTC adjustments
+  screen/         screen sharing: capture, size and bitrate, sending to those who watch
   channels/       channel state shared between peers
   diagnostics/    connection log
   hotkey/         mute key

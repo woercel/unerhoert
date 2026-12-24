@@ -1,4 +1,6 @@
 const OPUS_RTPMAP = /a=rtpmap:(\d+) opus\/48000\/2/i;
+/** Where one media section ends and the next begins. */
+const SECTION = /(?=^m=)/m;
 
 function parseParams(params: string): Record<string, string> {
   const result: Record<string, string> = {};
@@ -9,7 +11,18 @@ function parseParams(params: string): Record<string, string> {
   return result;
 }
 
+/**
+ * Tunes every audio section, the voice and the sound of a shared screen alike: sections sharing
+ * a connection have to agree on what a payload type means.
+ */
 export function tuneOpus(sdp: string, bitrate: number): string {
+  return sdp
+    .split(SECTION)
+    .map((section) => tuneSection(section, bitrate))
+    .join('');
+}
+
+function tuneSection(sdp: string, bitrate: number): string {
   const rtpmap = sdp.match(OPUS_RTPMAP);
   if (!rtpmap) return sdp;
 

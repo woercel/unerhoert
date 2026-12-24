@@ -77,6 +77,32 @@
     "mute": "Stumm schalten ({{key}})",
     "unmute": "Stumm aus ({{key}})"
   },
+  "screen": {
+    "share": "Bildschirm teilen",
+    "stop": "Teilen beenden",
+    "quality": "Auflösung",
+    "sound": "Ton mitschicken",
+    "soundHint": "Geht nur mit Browser-Tabs in Chrome oder Edge.",
+    "pick": "Bildschirm auswählen",
+    "failed": "Der Bildschirm konnte nicht geteilt werden.",
+    "sharing": "Du teilst deinen Bildschirm",
+    "end": "Beenden",
+    "viewers": {
+      "none": "Niemand schaut zu",
+      "one": "Eine Person schaut zu",
+      "many": "{{count}} schauen zu"
+    },
+    "watch": "Ansehen",
+    "watching": "Schaust zu",
+    "watchName": "Bildschirm von {{name}} ansehen",
+    "of": "Bildschirm von {{name}}",
+    "choose": "Geteilte Bildschirme",
+    "loading": "Bild wird geladen…",
+    "silence": "Ton des Bildschirms aus",
+    "fullscreen": "Vollbild",
+    "exitFullscreen": "Vollbild beenden",
+    "close": "Nicht mehr ansehen"
+  },
   "self": {
     "youShort": "du",
     "gate": "Sprachschwelle",

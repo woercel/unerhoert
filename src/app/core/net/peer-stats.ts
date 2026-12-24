@@ -19,6 +19,7 @@ export type StatsSample = {
 type StatsEntry = {
   type: string;
   kind?: string;
+  mid?: string;
   bytesReceived?: number;
   bytesSent?: number;
   packetsReceived?: number;
@@ -59,6 +60,11 @@ function lossPercent(inbound: StatsEntry | undefined, previous: StatsSample | un
   return received + lost > 0 ? (lost / (received + lost)) * 100 : null;
 }
 
+/** The voice is there from the start; the sound of a shared screen joins later, with a higher mid. */
+function voiceOf(current: StatsEntry | undefined, entry: StatsEntry): StatsEntry {
+  return current && !(Number(entry.mid) < Number(current.mid)) ? current : entry;
+}
+
 export function readPeerStats(
   report: StatsReportLike,
   previous: StatsSample | undefined,
@@ -69,8 +75,10 @@ export function readPeerStats(
   let pair: StatsEntry | undefined;
 
   report.forEach((entry) => {
-    if (entry.type === 'inbound-rtp' && entry.kind === 'audio') inbound = entry;
-    if (entry.type === 'outbound-rtp' && entry.kind === 'audio') outbound = entry;
+    if (entry.type === 'inbound-rtp' && entry.kind === 'audio') inbound = voiceOf(inbound, entry);
+    if (entry.type === 'outbound-rtp' && entry.kind === 'audio') {
+      outbound = voiceOf(outbound, entry);
+    }
     if (entry.type === 'transport' && entry.selectedCandidatePairId) {
       pair = report.get(entry.selectedCandidatePairId);
     }

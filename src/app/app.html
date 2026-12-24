@@ -5,7 +5,7 @@
 
   <mat-sidenav-content (scroll)="onScroll($event)">
     <header [class.scrolled]="scrolled()">
-      <div class="bar">
+      <div class="bar" [class.wide]="screen.watchedPeer()">
         @if (room.status() === 'joined') {
           <app-logo [animated]="room.anyoneSpeaking()" />
           <div class="room">
@@ -42,7 +42,7 @@
       </div>
     </header>
 
-    <main>
+    <main [class.wide]="screen.watchedPeer()">
       @if (room.status() === 'joined') {
         <app-call />
       } @else {
