@@ -2,6 +2,8 @@ const METER_FLOOR_DB = -70;
 export const METER_CEIL_DB = -6;
 /** The threshold is set right on the meter; at its lower end the gate is off. */
 export const GATE_OFF_DB = METER_FLOOR_DB;
+/** Until someone sets their own: above the noise of a quiet room, well below any speech. */
+export const GATE_DEFAULT_DB = -60;
 /**
  * Anything above this counts as talking: whatever arrives from someone, however quiet. A closed
  * gate or mute sends silence, which stays far below; the line sits just under the smallest
