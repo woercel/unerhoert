@@ -27,6 +27,7 @@
           [channel]="channel"
           [selfName]="selfName()"
           (enter)="room.enterChannel(channel.id)"
+          (rename)="room.renameGroup(channel.id, $event)"
           (remove)="deleteGroup(channel)"
         />
       }

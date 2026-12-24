@@ -38,8 +38,8 @@ It is worth the minute.
 **Rooms**
 
 - A lobby and any number of channels. You only hear the people in your own channel.
-- Everyone has the same rights: anyone can create and delete channels or remove someone from the
-  room. Whoever was removed can come back with the link.
+- Everyone has the same rights: anyone can create, rename and delete channels or remove someone
+  from the room. Whoever was removed can come back with the link.
 - A reload takes you back to the same room and channel, muted if you were muted before
 - Mute key of your choice (default <kbd>M</kbd>), which works while the tab has the focus
 

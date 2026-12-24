@@ -15,7 +15,7 @@ import { AudioEngine } from '../../core/audio/audio-engine';
 import { Channel, LOBBY, numbered, resolveChannel } from '../../core/channels/channel-state';
 import { MuteHotkey } from '../../core/hotkey/mute-hotkey';
 import { TranslatePipe } from '@ngx-translate/core';
-import { channelName } from '../../core/i18n/labels';
+import { defaultChannelName } from '../../core/i18n/labels';
 import { I18n } from '../../core/i18n/language';
 import { CLOCK_WARN_S } from '../../core/net/clock';
 import { RoomService } from '../../core/net/room';
@@ -118,13 +118,17 @@ export class Call {
       const id = channel === LOBBY ? LOBBY : channel.id;
       const members = peers.filter((peer) => resolveChannel(state, peer.channel) === id);
       const here = id === own;
+      const givenName = channel === LOBBY ? '' : (channel.name?.text ?? '');
+      const defaultName = defaultChannelName(this.i18n, channel);
       return {
         id,
-        name: channelName(this.i18n, channel),
+        name: givenName || defaultName,
+        givenName,
+        defaultName,
         members,
         here,
         count: members.length + (here ? 1 : 0),
-        deletable: id !== LOBBY,
+        editable: id !== LOBBY,
       };
     });
   });

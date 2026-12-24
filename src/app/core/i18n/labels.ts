@@ -23,7 +23,8 @@ const ROUTE_KEYS: Record<Route, string> = {
 
 export const routeLabel = (i18n: I18n, route: Route) => i18n.text(ROUTE_KEYS[route]);
 
-export function channelName(i18n: I18n, channel: Channel | typeof LOBBY): string {
+/** What a channel is called as long as nobody gives it a name. */
+export function defaultChannelName(i18n: I18n, channel: Channel | typeof LOBBY): string {
   return channel === LOBBY
     ? i18n.text('channel.lobby')
     : i18n.text('channel.group', { number: channel.number });

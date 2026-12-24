@@ -1,12 +1,48 @@
 <div class="head">
-  <span class="name">{{ channel().name }}</span>
-  @if (!channel().here) {
-    <span class="join-hint">{{ joinLabel() }}</span>
-  }
-  @if (channel().deletable) {
+  @if (renaming()) {
+    <input
+      #nameField
+      class="name-field"
+      autocomplete="off"
+      [placeholder]="channel().defaultName"
+      [maxLength]="nameMaxLength"
+      [attr.aria-label]="'channel.name' | translate"
+      (click)="$event.stopPropagation()"
+      (keydown)="onNameKey($event, nameField.value)"
+      (blur)="finishRenaming(nameField.value)"
+    />
+    <!-- Pressing it must not take the focus from the field, which would already save. -->
     <button
       matIconButton
-      class="delete"
+      class="save"
+      (mousedown)="$event.preventDefault()"
+      (click)="$event.stopPropagation(); finishRenaming(nameField.value)"
+      [matTooltip]="'channel.saveName' | translate"
+      [attr.aria-label]="'channel.saveName' | translate"
+    >
+      <mat-icon>check</mat-icon>
+    </button>
+  } @else {
+    <span class="name">{{ channel().name }}</span>
+    @if (!channel().here) {
+      <span class="join-hint">{{ joinLabel() }}</span>
+    }
+  }
+  @if (channel().editable && !renaming()) {
+    <button
+      matIconButton
+      class="action"
+      (click)="startRenaming($event)"
+      (keydown.enter)="$event.stopPropagation()"
+      (keydown.space)="$event.stopPropagation()"
+      [matTooltip]="'channel.rename' | translate"
+      [attr.aria-label]="'channel.rename' | translate"
+    >
+      <mat-icon>edit</mat-icon>
+    </button>
+    <button
+      matIconButton
+      class="action"
       (click)="removeChannel($event)"
       (keydown.enter)="$event.stopPropagation()"
       (keydown.space)="$event.stopPropagation()"

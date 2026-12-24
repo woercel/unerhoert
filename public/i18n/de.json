@@ -31,6 +31,9 @@
     "lobby": "Lobby",
     "group": "Kanal {{number}}",
     "join": "Beitreten",
+    "rename": "Umbenennen",
+    "name": "Name des Kanals",
+    "saveName": "Speichern",
     "delete": "Kanal löschen"
   },
   "peer": {

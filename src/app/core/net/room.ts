@@ -10,6 +10,7 @@ import {
   LOBBY,
   applyChannelMessage,
   newChannel,
+  renamedChannel,
   resolveChannel,
   snapshot,
 } from '../channels/channel-state';
@@ -423,6 +424,12 @@ export class RoomService {
   createGroup(): void {
     const channel = newChannel(this.channelState(), `g${randomId(10)}`, Date.now());
     this.broadcastChannel({ op: 'create', channel });
+  }
+
+  /** An empty name brings the number back. */
+  renameGroup(id: string, name: string): void {
+    const channel = renamedChannel(this.channelState(), id, name);
+    if (channel) this.broadcastChannel({ op: 'create', channel });
   }
 
   deleteGroup(id: string): void {

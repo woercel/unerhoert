@@ -5,6 +5,7 @@ import {
   applyChannelMessage,
   newChannel,
   numbered,
+  renamedChannel,
   resolveChannel,
   snapshot,
 } from './channel-state';
@@ -74,6 +75,64 @@ describe('channel state', () => {
   it('numbers a new group after the highest number on show', () => {
     const state: ChannelState = { channels: [group('a', 2, 10), group('b', 2, 11)], deleted: [] };
     expect(newChannel(state, 'c', 99).number).toBe(4);
+  });
+
+  describe('names', () => {
+    const start: ChannelState = { channels: [group('a', 1), group('b', 2)], deleted: [] };
+    const create = (state: ChannelState, channel: unknown) =>
+      applyChannelMessage(state, { op: 'create', channel });
+    const rename = (state: ChannelState, text: string) =>
+      create(state, renamedChannel(state, 'a', text));
+    const nameOf = (state: ChannelState) => state.channels[0].name?.text;
+
+    it('renames a channel and leaves everything else as it was', () => {
+      const state = rename(start, '  Den  ');
+      expect(state.channels).toEqual([
+        { ...group('a', 1), name: { text: 'Den', revision: 1 } },
+        group('b', 2),
+      ]);
+    });
+
+    it('does nothing for the same name or an unknown channel', () => {
+      expect(renamedChannel(start, 'a', ' ')).toBeNull();
+      expect(renamedChannel(rename(start, 'Den'), 'a', 'Den ')).toBeNull();
+      expect(renamedChannel(start, 'x', 'Den')).toBeNull();
+    });
+
+    it('keeps the latest name when someone brings an older one, or none', () => {
+      const older = rename(start, 'Old');
+      const latest = rename(older, 'New');
+      expect(nameOf(applyChannelMessage(latest, snapshot(older)))).toBe('New');
+      expect(nameOf(applyChannelMessage(latest, snapshot(start)))).toBe('New');
+      expect(nameOf(applyChannelMessage(start, snapshot(latest)))).toBe('New');
+    });
+
+    it('takes a name back, also for those who still have it', () => {
+      const named = rename(start, 'Den');
+      const reset = rename(named, '');
+      expect(nameOf(applyChannelMessage(named, snapshot(reset)))).toBe('');
+      expect(nameOf(applyChannelMessage(reset, snapshot(named)))).toBe('');
+    });
+
+    it('settles on one name when two people rename at the same moment', () => {
+      const one = rename(start, 'One');
+      const two = rename(start, 'Two');
+      expect(nameOf(applyChannelMessage(one, snapshot(two)))).toBe('Two');
+      expect(nameOf(applyChannelMessage(two, snapshot(one)))).toBe('Two');
+    });
+
+    it('cuts long names and ignores malformed ones', () => {
+      const named = (name: unknown) => create(start, { ...group('a', 1), name });
+      expect(nameOf(named({ text: 'x'.repeat(99), revision: 1 }))).toHaveLength(32);
+      for (const name of ['Den', null, { text: 5, revision: 1 }, { text: 'Den', revision: 0 }]) {
+        expect(named(name)).toBe(start);
+      }
+    });
+
+    it('does not bring a deleted channel back', () => {
+      const deleted = applyChannelMessage(start, { op: 'delete', id: 'a' });
+      expect(create(deleted, renamedChannel(start, 'a', 'Den'))).toBe(deleted);
+    });
   });
 
   it('resolves unknown or deleted channels to the lobby', () => {

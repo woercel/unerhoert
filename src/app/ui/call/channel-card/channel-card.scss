@@ -55,6 +55,31 @@
   color: var(--mat-sys-primary);
 }
 
+.name-field {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 34px;
+  /* The text stays where the name stood. */
+  margin-left: -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--mat-sys-corner-small);
+  outline: 2px solid var(--mat-sys-primary);
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-title-medium);
+
+  &::placeholder {
+    color: var(--mat-sys-outline);
+    opacity: 1;
+  }
+}
+
+.save {
+  color: var(--mat-sys-primary);
+}
+
 .count {
   min-width: 20px;
   text-align: right;
@@ -70,7 +95,7 @@
 }
 
 .join-hint,
-.delete {
+.action {
   opacity: 0;
   transition: opacity 150ms;
 }
@@ -78,17 +103,17 @@
 :host(:hover),
 :host(:focus-within) {
   .join-hint,
-  .delete {
+  .action {
     opacity: 1;
   }
 }
 
 @media (hover: none) {
-  .delete {
+  .action {
     opacity: 1;
   }
 }
 
-.delete {
+.action {
   color: var(--mat-sys-on-surface-variant);
 }

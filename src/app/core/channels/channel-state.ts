@@ -1,22 +1,43 @@
 export const LOBBY = 'lobby' as const;
 
-export type Channel = { id: string; number: number; createdAt: number };
+/** The name someone gave a channel; an empty text means it goes by its number again. */
+export type GivenName = {
+  text: string;
+  /** Counts up with every change, so that everyone can tell the latest one. */
+  revision: number;
+};
+
+/** Older versions neither send nor know the name. */
+export type Channel = { id: string; number: number; createdAt: number; name?: GivenName };
 
 export type ChannelState = { channels: Channel[]; deleted: string[] };
 
 export type ChannelMessage =
+  /** Announces a channel, or a new name for one that is already known. */
   | { op: 'create'; channel: Channel }
   | { op: 'delete'; id: string }
   | { op: 'sync'; channels: Channel[]; deleted: string[] };
 
 export const EMPTY_CHANNEL_STATE: ChannelState = { channels: [], deleted: [] };
 
+export const CHANNEL_NAME_MAX_LENGTH = 32;
 const MAX_ID_LENGTH = 40;
 
 function sanitizeId(value: unknown): string | null {
   return typeof value === 'string' && value && value !== LOBBY
     ? value.slice(0, MAX_ID_LENGTH)
     : null;
+}
+
+const cleanName = (text: string) => text.trim().slice(0, CHANNEL_NAME_MAX_LENGTH).trim();
+
+function sanitizeName(value: unknown): GivenName | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const { text, revision } = value as Partial<GivenName>;
+  if (typeof text !== 'string' || !Number.isSafeInteger(revision) || revision! < 1) {
+    return undefined;
+  }
+  return { text: cleanName(text), revision: revision! };
 }
 
 function sanitizeChannel(value: unknown): Channel | null {
@@ -26,16 +47,37 @@ function sanitizeChannel(value: unknown): Channel | null {
   const number = Math.trunc(Number(candidate.number));
   if (!id || !(number >= 1 && number <= 999)) return null;
   const createdAt = Number(candidate.createdAt);
-  return { id, number, createdAt: Number.isFinite(createdAt) ? createdAt : Date.now() };
+  const name = sanitizeName(candidate.name);
+  return {
+    id,
+    number,
+    createdAt: Number.isFinite(createdAt) ? createdAt : Date.now(),
+    ...(name && { name }),
+  };
 }
 
 const byCreation = (a: Channel, b: Channel) =>
   a.createdAt - b.createdAt || a.id.localeCompare(b.id);
 
+/**
+ * Whether a name replaces the current one. Two people renaming at the same moment end up with the
+ * same revision; the text then decides, so that everyone settles on the same name.
+ */
+function supersedes(next: GivenName | undefined, current: GivenName | undefined): boolean {
+  if (!next || !current) return !!next;
+  if (next.revision !== current.revision) return next.revision > current.revision;
+  return next.text > current.text;
+}
+
 function addChannel(state: ChannelState, raw: unknown): ChannelState {
   const channel = sanitizeChannel(raw);
   if (!channel || state.deleted.includes(channel.id)) return state;
-  if (state.channels.some((c) => c.id === channel.id)) return state;
+  const known = state.channels.find((c) => c.id === channel.id);
+  if (known) {
+    if (!supersedes(channel.name, known.name)) return state;
+    const renamed = { ...known, name: channel.name };
+    return { ...state, channels: state.channels.map((c) => (c === known ? renamed : c)) };
+  }
   return { ...state, channels: [...state.channels, channel].sort(byCreation) };
 }
 
@@ -70,6 +112,14 @@ export function applyChannelMessage(state: ChannelState, message: unknown): Chan
 export function newChannel(state: ChannelState, id: string, now: number): Channel {
   const highest = numbered(state).reduce((max, c) => Math.max(max, c.number), 0);
   return { id, number: highest + 1, createdAt: now };
+}
+
+/** The channel with a new name, or null if there is nothing to change. */
+export function renamedChannel(state: ChannelState, id: string, text: string): Channel | null {
+  const channel = state.channels.find((c) => c.id === id);
+  const name = cleanName(text);
+  if (!channel || name === (channel.name?.text ?? '')) return null;
+  return { ...channel, name: { text: name, revision: (channel.name?.revision ?? 0) + 1 } };
 }
 
 /**
