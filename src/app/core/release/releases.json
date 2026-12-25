@@ -1,8 +1,65 @@
 [
   {
+    "version": "1.1.0",
+    "date": "2026-12-25",
+    "beast": {
+      "name": "Brüllaffe",
+      "background": "#1d0f14",
+      "accent": "#ff7f32"
+    },
+    "news": {
+      "de": {
+        "summary": "Bildschirm teilen, Kanäle umbenennen und mehr",
+        "features": [
+          {
+            "title": "Zeig deinen Bildschirm",
+            "text": "Teile einen Tab, ein Fenster oder alles, in 720p oder 1080p."
+          },
+          {
+            "title": "Kanäle mit Namen",
+            "text": "Mit dem Stift gibst du jedem Kanal einen eigenen Namen."
+          },
+          {
+            "title": "Maschinenraum",
+            "text": "Raten, Ping und Verlust live. Einschalten kannst du ihn in den Einstellungen."
+          }
+        ],
+        "fixes": [
+          "Ein Bildschirm, dem du zusiehst, läuft weiter, wenn andere aufhören zu teilen",
+          "Der Hinweis auf blockierte Verbindungen nennt die Einstellung in Vanadium"
+        ]
+      },
+      "en": {
+        "summary": "Share your screen, rename channels and more",
+        "features": [
+          {
+            "title": "Share your screen",
+            "text": "Share a tab, a window or everything, in 720p or 1080p."
+          },
+          {
+            "title": "Channels with names",
+            "text": "Give any channel a name of its own with the pencil."
+          },
+          {
+            "title": "Engine room",
+            "text": "Rates, ping and loss, live. You can switch it on in the settings."
+          }
+        ],
+        "fixes": [
+          "A screen you are watching keeps running when others stop sharing",
+          "The notice about blocked connections names the setting in Vanadium"
+        ]
+      }
+    }
+  },
+  {
     "version": "1.0.0",
     "date": "2026-12-23",
-    "beast": { "name": "Alphabestie", "background": "#0c1511", "accent": "#00e472" },
+    "beast": {
+      "name": "Alphabestie",
+      "background": "#0c1511",
+      "accent": "#00e472"
+    },
     "news": {
       "de": {
         "summary": "Der erste Auftritt als Unerhört",
