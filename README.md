@@ -177,4 +177,7 @@ the tests and the build, commits and tags. It asks before it pushes. The tag mak
 
 ## License
 
-[MIT](LICENSE)
+[Anti-Capitalist Software License 1.4](LICENSE). Individuals working for themselves, non-profits,
+schools and cooperatives may use, change and share the code. Companies that belong to someone other
+than the people working there may not, nor may police or military. This makes the code public, but
+not open source in the usual sense.
