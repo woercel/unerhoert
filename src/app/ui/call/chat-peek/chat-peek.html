@@ -1,0 +1,8 @@
+@if (message(); as message) {
+  <button (click)="open.emit()">
+    <img [src]="message.avatar" alt="" />
+    <span class="text" dir="auto">
+      <span class="name">{{ message.name }}</span> {{ message.text }}
+    </span>
+  </button>
+}

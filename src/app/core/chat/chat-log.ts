@@ -17,6 +17,8 @@ export type ChatMessage = {
   at: number;
   /** Our own message did not go out to everyone who was in the channel. */
   missed?: 'some' | 'nobody';
+  /** From someone else, and the chat was not open since. */
+  unread?: boolean;
 };
 
 /** What one person wrote in one go. */

@@ -108,15 +108,69 @@ describe('Chat', () => {
     expect(chat.savedDraft()).toBe('half a sen');
   });
 
-  it('hands the cursor on once when the channel changes while typing', () => {
+  it('counts what came in while closed, channel by channel, until the chat is opened there', () => {
+    const { room, chat } = setup();
+    chat.open.set(true);
+    TestBed.tick();
+    room.texts.next({ peerId: 'p1', text: 'seen' });
+    TestBed.tick();
+    chat.open.set(false);
+    expect(chat.unread()).toBe(0);
+    room.texts.next({ peerId: 'p1', text: 'a' });
+    room.texts.next({ peerId: 'p1', text: 'b' });
+    expect(chat.unread()).toBe(2);
+
+    room.channel.set('g1');
+    expect(chat.unread()).toBe(0);
+    chat.open.set(true);
+    TestBed.tick();
+    chat.open.set(false);
+    room.channel.set('lobby');
+    expect(chat.unread()).toBe(2);
+    chat.open.set(true);
+    TestBed.tick();
+    expect(chat.unread()).toBe(0);
+  });
+
+  it('shows a new message for a while, only when closed', () => {
+    vi.useFakeTimers();
+    try {
+      const { room, chat } = setup();
+      TestBed.tick();
+      room.texts.next({ peerId: 'p1', text: 'a' });
+      vi.advanceTimersByTime(5000);
+      room.texts.next({ peerId: 'p1', text: 'b' });
+      vi.advanceTimersByTime(5000);
+      expect(chat.fresh()?.text).toBe('b');
+      vi.advanceTimersByTime(3000);
+      expect(chat.fresh()).toBeNull();
+
+      room.texts.next({ peerId: 'p1', text: 'c' });
+      chat.open.set(true);
+      TestBed.tick();
+      expect(chat.fresh()).toBeNull();
+      room.texts.next({ peerId: 'p1', text: 'd' });
+      expect(chat.fresh()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not take the last message along into the next room', () => {
     const { room, chat } = setup();
     TestBed.tick();
-    expect(chat.takeOverTyping()).toBe(false);
-    chat.typing = true;
-    room.channel.set('g1');
+    room.texts.next({ peerId: 'p1', text: 'old' });
+    room.status.set('idle');
     TestBed.tick();
-    expect(chat.takeOverTyping()).toBe(true);
-    expect(chat.takeOverTyping()).toBe(false);
+    expect(chat.fresh()).toBeNull();
+  });
+
+  it('starts closed in the next room', () => {
+    const { room, chat } = setup();
+    chat.open.set(true);
+    room.status.set('idle');
+    TestBed.tick();
+    expect(chat.open()).toBe(false);
   });
 
   it('keeps a draft in its channel and drops it once sent', () => {

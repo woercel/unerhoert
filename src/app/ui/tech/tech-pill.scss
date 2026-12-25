@@ -49,13 +49,13 @@ app-rate-chart {
   height: 18px;
 }
 
-@media (max-width: 600px) {
+@container (max-width: 600px) {
   app-rate-chart {
     display: none;
   }
 }
 
-@media (max-width: 420px) {
+@container (max-width: 420px) {
   button {
     flex-direction: column;
     gap: 0;

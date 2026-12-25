@@ -2,10 +2,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,6 +15,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AudioEngine } from '../../core/audio/audio-engine';
 import { Channel, LOBBY, numbered, resolveChannel } from '../../core/channels/channel-state';
+import { Chat } from '../../core/chat/chat';
 import { MuteHotkey } from '../../core/hotkey/mute-hotkey';
 import { TranslatePipe } from '@ngx-translate/core';
 import { defaultChannelName } from '../../core/i18n/labels';
@@ -24,6 +27,8 @@ import { Settings } from '../../core/settings';
 import { Feedback } from '../feedback';
 import { TechCard } from '../tech/tech-card';
 import { ChannelCard, ChannelView } from './channel-card/channel-card';
+import { ChatPanel } from './chat-panel/chat-panel';
+import { ChatPeek } from './chat-peek/chat-peek';
 import { Cinema } from './cinema/cinema';
 import { ShareButton } from './share-button/share-button';
 import { Stage } from './stage/stage';
@@ -46,6 +51,8 @@ type Notice = { icon: string; key: string; params?: Record<string, number> };
     NgTemplateOutlet,
     TranslatePipe,
     ChannelCard,
+    ChatPanel,
+    ChatPeek,
     Cinema,
     ShareButton,
     Stage,
@@ -53,7 +60,10 @@ type Notice = { icon: string; key: string; params?: Record<string, number> };
   ],
   templateUrl: './call.html',
   styleUrl: './call.scss',
-  host: { '[class.wide]': "view() === 'stage'" },
+  host: {
+    '[class.wide]': "view() === 'stage'",
+    '[class.beside-chat]': "chat.open() && view() !== 'stage'",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Call {
@@ -62,8 +72,12 @@ export class Call {
   protected readonly hotkey = inject(MuteHotkey);
   protected readonly screen = inject(ScreenShare);
   protected readonly settings = inject(Settings);
+  protected readonly chat = inject(Chat);
   private readonly feedback = inject(Feedback);
   private readonly i18n = inject(I18n);
+  private readonly chatButton = viewChild<unknown, ElementRef<HTMLElement>>('chatButton', {
+    read: ElementRef,
+  });
 
   /** The cinema was opened from the stage. */
   protected readonly expanded = signal(false);
@@ -109,6 +123,12 @@ export class Call {
     }),
   );
 
+  protected readonly chatLabel = computed(() => {
+    const count = this.chat.unread();
+    if (this.chat.open()) return this.i18n.text('chat.close');
+    return this.i18n.text(count ? 'chat.openUnread' : 'chat.open', { count });
+  });
+
   protected readonly channels = computed<ChannelView[]>(() => {
     const state = this.room.channelState();
     const own = this.room.channel();
@@ -133,6 +153,10 @@ export class Call {
     });
   });
 
+  protected readonly channelName = computed(
+    () => this.channels().find(({ here }) => here)?.name ?? '',
+  );
+
   constructor() {
     // The next screen starts on the stage again.
     effect(() => {
@@ -143,6 +167,11 @@ export class Call {
   protected closeCinema(): void {
     if (WITH_STAGE) this.expanded.set(false);
     else this.screen.stopWatching();
+  }
+
+  protected closeChat(): void {
+    this.chat.open.set(false);
+    this.chatButton()?.nativeElement.focus({ preventScroll: true });
   }
 
   protected toggleMute(): void {

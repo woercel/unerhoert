@@ -1,6 +1,7 @@
 :host {
   position: fixed;
-  inset: 0;
+  // The chat may be open next to it.
+  inset: 0 var(--chat-space, 0px) 0 0;
   z-index: 5;
   background: #0b0d0b;
   color: #fff;
@@ -72,12 +73,22 @@ app-screen-picture {
   }
 }
 
-@media (max-width: 700px) {
+@mixin faces-above-dock {
   .faces {
     right: 20px;
     bottom: 104px;
     flex-wrap: wrap;
     justify-content: center;
+  }
+}
+
+@media (max-width: 700px) {
+  @include faces-above-dock;
+}
+
+@media (max-width: 1050px) {
+  :host-context(.beside-chat) {
+    @include faces-above-dock;
   }
 }
 

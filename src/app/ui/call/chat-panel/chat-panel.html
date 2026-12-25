@@ -1,19 +1,25 @@
-@if (olderCount(); as count) {
-  <button class="older" [attr.aria-expanded]="unfolded()" (click)="toggleOlder()">
-    <mat-icon>{{ unfolded() ? 'expand_less' : 'expand_more' }}</mat-icon>
-    @if (unfolded()) {
-      {{ 'chat.fold' | translate }}
-    } @else {
-      {{ (count === 1 ? 'chat.older.one' : 'chat.older.many') | translate: { count } }}
-    }
+<div class="head">
+  <h2>
+    {{ title() }}
+    <small>{{ channelName() }}</small>
+  </h2>
+  <span class="phone-only"><ng-content /></span>
+  <button
+    matIconButton
+    (click)="close.emit()"
+    [matTooltip]="'chat.close' | translate"
+    [attr.aria-label]="'chat.close' | translate"
+  >
+    <mat-icon>close</mat-icon>
   </button>
-}
+</div>
 
 <div
   #list
   class="list"
   role="log"
-  [attr.aria-label]="'chat.title' | translate"
+  tabindex="0"
+  [attr.aria-label]="title()"
   (scroll)="onScroll(list)"
 >
   @for (block of blocks(); track block.id) {
@@ -50,9 +56,6 @@
     [placeholder]="'chat.write' | translate: { channel: channelName() }"
     [attr.aria-label]="'chat.write' | translate: { channel: channelName() }"
     (input)="saveDraft(field.value)"
-    (focus)="setTyping(true)"
-    (blur)="setTyping(false)"
-    (keydown.escape)="field.blur()"
   />
   <button
     matIconButton

@@ -16,60 +16,93 @@
   </div>
 }
 
-<div class="content" [class.staged]="view() === 'stage'" [inert]="view() === 'cinema'">
+<div [class.staged]="view() === 'stage'">
   @if (view() === 'stage') {
     <app-stage (expand)="expanded.set(true)" />
   }
   <div>
     <div class="channels">
-      @for (channel of channels(); track channel.id) {
-        <app-channel-card
-          [channel]="channel"
-          [selfName]="selfName()"
-          (enter)="room.enterChannel(channel.id)"
-          (rename)="room.renameGroup(channel.id, $event)"
-          (remove)="deleteGroup(channel)"
-        />
+      <div class="cards" [inert]="view() === 'cinema'">
+        @for (channel of channels(); track channel.id) {
+          <app-channel-card
+            [channel]="channel"
+            [selfName]="selfName()"
+            (enter)="room.enterChannel(channel.id)"
+            (rename)="room.renameGroup(channel.id, $event)"
+            (remove)="deleteGroup(channel)"
+          />
+        }
+        <button class="new-group" (click)="room.createGroup()">
+          <mat-icon>add</mat-icon>
+          <span>{{ 'call.newGroup' | translate }}</span>
+        </button>
+      </div>
+      @if (chat.open()) {
+        <app-chat-panel
+          [inList]="view() === 'stage'"
+          [class.cinema]="view() === 'cinema'"
+          [channelName]="channelName()"
+          (close)="closeChat()"
+        >
+          <ng-container [ngTemplateOutlet]="mute" />
+        </app-chat-panel>
       }
-      <button class="new-group" (click)="room.createGroup()">
-        <mat-icon>add</mat-icon>
-        <span>{{ 'call.newGroup' | translate }}</span>
-      </button>
     </div>
 
-    @if (room.roster().length === 0 && !room.offline()) {
-      <p class="alone">
-        @if (room.searching()) {
-          <mat-progress-spinner mode="indeterminate" diameter="16" strokeWidth="2" />
-          {{ 'call.searching' | translate }}
-        } @else {
-          {{ 'call.alone' | translate }}
-        }
-      </p>
-    }
+    <div [inert]="view() === 'cinema'">
+      @if (room.roster().length === 0 && !room.offline()) {
+        <p class="alone">
+          @if (room.searching()) {
+            <mat-progress-spinner mode="indeterminate" diameter="16" strokeWidth="2" />
+            {{ 'call.searching' | translate }}
+          } @else {
+            {{ 'call.alone' | translate }}
+          }
+        </p>
+      }
 
-    @if (settings.techMode() && settings.techCard()) {
-      <app-tech-card />
-    }
+      @if (settings.techMode() && settings.techCard()) {
+        <app-tech-card />
+      }
+    </div>
   </div>
 </div>
 
+<ng-template #mute>
+  <button
+    matIconButton
+    class="mute"
+    [class.off]="audio.muted()"
+    (click)="toggleMute()"
+    [matTooltip]="muteLabel()"
+    [attr.aria-label]="muteLabel()"
+    [attr.aria-pressed]="audio.muted()"
+  >
+    <mat-icon>{{ audio.muted() ? 'mic_off' : 'mic' }}</mat-icon>
+  </button>
+</ng-template>
+
 <ng-template #dock>
   <div class="dock">
-    <button
-      matIconButton
-      class="mute"
-      [class.off]="audio.muted()"
-      (click)="toggleMute()"
-      [matTooltip]="muteLabel()"
-      [attr.aria-label]="muteLabel()"
-      [attr.aria-pressed]="audio.muted()"
-    >
-      <mat-icon>{{ audio.muted() ? 'mic_off' : 'mic' }}</mat-icon>
-    </button>
+    <ng-container [ngTemplateOutlet]="mute" />
     @if (screen.supported) {
       <app-share-button />
     }
+    <button
+      #chatButton
+      matIconButton
+      class="chat"
+      [class.on]="chat.open()"
+      (click)="chat.open.set(!chat.open())"
+      [matTooltip]="chatLabel()"
+      [attr.aria-label]="chatLabel()"
+      [attr.aria-expanded]="chat.open()"
+    >
+      <mat-icon>chat</mat-icon>
+      @if (chat.unread(); as count) {
+        <span class="unread">{{ count > 99 ? '99+' : count }}</span>
+      }
+    </button>
     <button
       matIconButton
       class="leave"
@@ -89,3 +122,5 @@
 } @else {
   <ng-container [ngTemplateOutlet]="dock" />
 }
+
+<app-chat-peek [class.cinema]="view() === 'cinema'" (open)="chat.open.set(true)" />

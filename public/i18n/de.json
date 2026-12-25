@@ -139,13 +139,11 @@
   },
   "chat": {
     "title": "Chat",
+    "open": "Chat öffnen",
+    "openUnread": "Chat öffnen, {{count}} ungelesen",
+    "close": "Chat schließen",
     "write": "Nachricht an {{channel}}",
     "send": "Senden",
-    "older": {
-      "one": "Eine ältere zeigen",
-      "many": "{{count}} ältere zeigen"
-    },
-    "fold": "Nur die letzten zeigen",
     "missed": {
       "some": "Haben nicht alle bekommen",
       "nobody": "Hat niemand bekommen"

@@ -1,46 +1,63 @@
 :host {
-  display: block;
-  margin-top: 6px;
-  padding: 12px 6px 4px;
-  border-top: 1px solid var(--mat-sys-outline-variant);
+  // --chat-space is what the page leaves free for the chat; without it, the chat takes it all.
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  width: var(--chat-space, 100%);
+  background: var(--mat-sys-surface-container-low);
 }
 
-.older {
+:host(.cinema) {
+  color: var(--mat-sys-on-surface);
+  color-scheme: dark;
+}
+
+.head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  margin-top: -8px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: var(--mat-sys-corner-small);
-  background: none;
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-label-large);
-  cursor: pointer;
+  gap: 4px;
+  min-height: 48px;
+  padding: 8px 8px 8px 20px;
+}
 
-  &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
-  }
+h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--mat-sys-title-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-  mat-icon {
-    width: 20px;
-    height: 20px;
-    font-size: 20px;
-  }
+small {
+  margin-left: 6px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .list {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 12px;
-  max-height: 320px;
+  gap: 14px;
+  min-height: 0;
+  padding: 8px 20px 16px;
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 
-  &:not(:empty) {
-    padding: 0 6px 12px;
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+
+  // A few messages stand at the bottom, next to the field.
+  &::before {
+    content: '';
+    margin-top: auto;
   }
 }
 
@@ -102,11 +119,10 @@ a {
 }
 
 form {
-  // Keeps clear of the dock at the bottom of the window.
-  scroll-margin-bottom: 100px;
   display: flex;
   align-items: center;
   gap: 4px;
+  margin: 0 12px 12px;
   padding: 2px 4px 2px 16px;
   border-radius: var(--mat-sys-corner-full);
   background: var(--mat-sys-surface-container-highest);
@@ -135,5 +151,39 @@ input {
   &::placeholder {
     color: var(--mat-sys-on-surface-variant);
     opacity: 1;
+  }
+}
+
+// Keeps clear of the header and the dock when the page scrolls to it.
+:host(.in-list),
+:host(.in-list) form {
+  scroll-margin: 72px 0 100px;
+}
+
+// The same width as in app.scss, where --chat-space is set.
+@media (min-width: 720px) {
+  .phone-only {
+    display: none;
+  }
+
+  :host(.in-list) {
+    position: static;
+    width: auto;
+    height: 300px;
+    border-radius: var(--mat-sys-corner-extra-large);
+    overflow: hidden;
+
+    .head {
+      min-height: 44px;
+      padding-block: 4px;
+    }
+
+    .list {
+      padding-inline: 16px;
+    }
+
+    form {
+      margin: 0 8px 8px;
+    }
   }
 }

@@ -1,0 +1,65 @@
+button {
+  position: fixed;
+  // Above the dock.
+  bottom: 98px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(480px, calc(100% - 32px));
+  padding: 8px 18px 8px 8px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  text-align: left;
+  box-shadow: var(--mat-sys-level2);
+  transform: translateX(-50%);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+img {
+  flex: none;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--mat-sys-surface-container-low);
+  image-rendering: pixelated;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: 500;
+}
+
+// In the corner it covers less of the picture; on a phone the faces are above the dock.
+:host(.cinema) button {
+  right: 16px;
+  bottom: 24px;
+  left: auto;
+  max-width: 320px;
+  transform: none;
+
+  @media (max-width: 1000px) {
+    right: auto;
+    bottom: 164px;
+    left: 50%;
+    max-width: calc(100% - 32px);
+    transform: translateX(-50%);
+  }
+}

@@ -81,6 +81,21 @@
   gap: 12px;
 }
 
+// The cards line up with the chat, which comes right after our own channel next to a watched screen.
+.cards {
+  display: contents;
+}
+
+.staged {
+  app-chat-panel {
+    order: 1;
+  }
+
+  app-channel-card.here ~ * {
+    order: 2;
+  }
+}
+
 .new-group {
   display: flex;
   align-items: center;
@@ -122,7 +137,7 @@
 
 .dock {
   position: fixed;
-  left: 50%;
+  left: calc((100% - var(--chat-space, 0px)) / 2);
   bottom: 24px;
   z-index: 6;
   display: flex;
@@ -148,6 +163,34 @@
     --mat-icon-button-icon-color: var(--mat-sys-on-error-container);
     background: var(--mat-sys-error-container);
   }
+}
+
+.chat {
+  position: relative;
+
+  &.on {
+    --mat-icon-button-icon-color: var(--mat-sys-on-secondary-container);
+    background: var(--mat-sys-secondary-container);
+  }
+}
+
+.unread {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  // Material lifts the icon to 1.
+  z-index: 2;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font:
+    500 13px/20px Roboto,
+    sans-serif;
+  text-align: center;
 }
 
 .leave {

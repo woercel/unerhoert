@@ -8,6 +8,8 @@ import { ChatMessage, append, cleanText } from './chat-log';
 
 /** Several messages at once chime once. */
 const CUE_QUIET_MS = 1000;
+/** How long a new message shows while the chat is closed. */
+const FRESH_MS = 8000;
 
 /**
  * Text messages within the own channel. They reach whoever is in the channel at that moment and
@@ -25,29 +27,35 @@ export class Chat {
   private lastCueAt = -Infinity;
   /** What is typed but not sent yet, and the channel it is meant for. */
   private draft = { channel: '', text: '' };
-  /** The cursor is in the field. */
-  typing = false;
-  private movedWhileTyping = false;
+  private freshTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * What was written in the channel we are in, as far as we were there. Messages of a deleted
    * channel go to the lobby, like the people.
    */
   readonly messages = computed(() => this.log().filter(({ channel }) => this.isHere(channel)));
+  readonly open = signal(false);
+  readonly unread = computed(() => this.messages().filter(({ unread }) => unread).length);
+  /** The message that has just come in while the chat is closed. */
+  readonly fresh = signal<ChatMessage | null>(null);
 
   constructor() {
     this.room.texts.subscribe(({ peerId, text }) => {
       const name = this.room.peers().get(peerId)?.name;
-      this.add(peerId, name ?? this.i18n.text('peer.anonymous'), text);
+      const message = this.add(peerId, name ?? this.i18n.text('peer.anonymous'), text);
+      if (!this.open()) this.showFresh(message);
       this.cue();
     });
     effect(() => {
       if (this.room.status() !== 'joined') untracked(() => this.forget());
     });
-    // Runs before the page is drawn anew, so the field of the old channel is still there.
+    effect(() => {
+      if (this.open() && this.unread()) untracked(() => this.markRead());
+    });
     effect(() => {
       this.room.channel();
-      this.movedWhileTyping = this.typing;
+      this.open();
+      this.fresh.set(null);
     });
   }
 
@@ -56,7 +64,7 @@ export class Chat {
     const text = cleanText(input);
     if (!text) return false;
     this.saveDraft('');
-    const id = this.add(
+    const { id } = this.add(
       null,
       this.settings.name().trim() || this.i18n.text('peer.anonymous'),
       text,
@@ -76,16 +84,6 @@ export class Chat {
     return this.isHere(this.draft.channel) ? this.draft.text : '';
   }
 
-  /**
-   * Whether the field of a new channel has to take over the cursor: someone else deleted the
-   * channel in the middle of a word. True only once per move.
-   */
-  takeOverTyping(): boolean {
-    const moved = this.movedWhileTyping;
-    this.movedWhileTyping = false;
-    return moved;
-  }
-
   private isHere(channel: string): boolean {
     return resolveChannel(this.room.channelState(), channel) === this.room.channel();
   }
@@ -93,17 +91,32 @@ export class Chat {
   private forget(): void {
     this.log.set([]);
     this.saveDraft('');
+    this.open.set(false);
+    this.fresh.set(null);
+  }
+
+  private markRead(): void {
+    this.log.update((log) =>
+      log.map((entry) => (this.isHere(entry.channel) ? { ...entry, unread: false } : entry)),
+    );
+  }
+
+  private showFresh(message: ChatMessage): void {
+    this.fresh.set(message);
+    clearTimeout(this.freshTimer);
+    this.freshTimer = setTimeout(() => this.fresh.set(null), FRESH_MS);
   }
 
   private markMissed(id: number, missed: 'some' | 'nobody'): void {
     this.log.update((log) => log.map((entry) => (entry.id === id ? { ...entry, missed } : entry)));
   }
 
-  private add(from: string | null, name: string, text: string): number {
+  private add(from: string | null, name: string, text: string): ChatMessage {
     const channel = this.room.channel();
-    const message = { id: ++this.lastId, channel, from, name, text, at: Date.now() };
+    const unread = from !== null;
+    const message = { id: ++this.lastId, channel, from, name, text, at: Date.now(), unread };
     this.log.update((log) => append(log, message));
-    return message.id;
+    return message;
   }
 
   private cue(): void {

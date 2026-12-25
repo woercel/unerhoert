@@ -17,7 +17,6 @@ import { AudioEngine } from '../../../core/audio/audio-engine';
 import { CHANNEL_NAME_MAX_LENGTH } from '../../../core/channels/channel-state';
 import { Peer } from '../../../core/net/room';
 import { Settings } from '../../../core/settings';
-import { ChannelChat } from '../channel-chat/channel-chat';
 import { MemberRow } from '../member-row/member-row';
 import { PeerTile } from '../peer-tile/peer-tile';
 
@@ -37,15 +36,7 @@ export type ChannelView = {
 /** A channel surface; clicking anywhere on it moves you there. */
 @Component({
   selector: 'app-channel-card',
-  imports: [
-    MatButtonModule,
-    MatIconModule,
-    MatTooltipModule,
-    TranslatePipe,
-    ChannelChat,
-    MemberRow,
-    PeerTile,
-  ],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, TranslatePipe, MemberRow, PeerTile],
   templateUrl: './channel-card.html',
   styleUrl: './channel-card.scss',
   host: {

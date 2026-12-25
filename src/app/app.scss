@@ -13,11 +13,22 @@ mat-sidenav {
   background: var(--mat-sys-surface-container-low);
 }
 
+// The open chat gets a column of its own at the right edge; on a phone it covers the page.
+@media (min-width: 720px) {
+  mat-sidenav-content:has(app-call.beside-chat) {
+    --chat-space: clamp(290px, 31vw, 350px);
+
+    margin-right: var(--chat-space);
+  }
+}
+
 // Invisible at the top; once the page scrolls under it, it turns to frosted glass with an edge.
 header {
   position: sticky;
   top: 0;
   z-index: 2;
+  // The bar adapts to its own width, which is less next to the chat.
+  container-type: inline-size;
   border-bottom: 1px solid transparent;
   background: var(--mat-sys-surface);
   transition:
@@ -121,26 +132,26 @@ main {
   padding: 8px 20px 120px;
 }
 
-@media (max-width: 480px) {
+@container (max-width: 480px) {
   .invite span {
     display: none;
   }
 }
 
 // The pill with the rates needs room as well.
-@media (max-width: 560px) {
+@container (max-width: 560px) {
   app-tech-pill + .invite span {
     display: none;
   }
 }
 
-@media (max-width: 380px) {
+@container (max-width: 380px) {
   .bar:has(app-tech-pill) {
     gap: 8px;
   }
 }
 
-@media (max-width: 350px) {
+@container (max-width: 350px) {
   .bar:has(app-tech-pill) app-logo {
     display: none;
   }
