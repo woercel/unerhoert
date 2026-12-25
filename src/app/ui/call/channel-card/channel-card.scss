@@ -11,6 +11,8 @@
   border-radius: var(--card-radius);
   background: var(--mat-sys-surface-container-low);
   outline: 1px solid transparent;
+  /* It is a button: a click must not leave a text caret in the name. */
+  user-select: none;
   transition:
     background-color 150ms,
     outline-color 150ms;
@@ -69,6 +71,7 @@
   background: var(--mat-sys-surface-container-highest);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-title-medium);
+  user-select: text;
 
   &::placeholder {
     color: var(--mat-sys-outline);

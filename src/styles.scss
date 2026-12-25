@@ -49,6 +49,8 @@ body {
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-large);
+  // The text cursor only where something can be typed; text can still be selected.
+  cursor: default;
 }
 
 .level-meter {
