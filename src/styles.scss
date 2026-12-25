@@ -39,6 +39,24 @@ html {
   );
 }
 
+// Someone is being dragged to another channel; only the channels take notice of the pointer.
+html.dragging {
+  &,
+  * {
+    cursor: grabbing !important;
+  }
+
+  app-channel-card *,
+  app-chat-peek,
+  .dock {
+    pointer-events: none;
+  }
+}
+
+.mat-mdc-snack-bar-container.above-dock {
+  margin-bottom: 100px;
+}
+
 html,
 body {
   min-height: 100%;

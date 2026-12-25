@@ -101,6 +101,15 @@
     "kicked": "{{name}} hat dich aus dem Raum entfernt.",
     "dismiss": "OK"
   },
+  "move": {
+    "to": "Verschieben nach",
+    "choose": "{{name}} verschieben",
+    "here": "Hierher",
+    "newChannel": "In einen neuen Kanal",
+    "moved": "{{name}} hat dich nach {{channel}} geholt",
+    "movedToLobby": "{{name}} hat dich in die Lobby geholt",
+    "back": "Zurück"
+  },
   "switchRoom": {
     "title": "Zu „{{name}}“ wechseln?",
     "message": "Du verlässt dafür den Raum, in dem du gerade bist.",

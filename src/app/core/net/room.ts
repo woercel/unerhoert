@@ -143,6 +143,8 @@ export class RoomService {
   readonly setupRequests = new Subject<string>();
   /** Someone removed us from the room; carries their name. */
   readonly kicked = new Subject<string>();
+  /** Someone moved us to another channel; carries their name and where we were before. */
+  readonly moved = new Subject<{ name: string; from: string }>();
   /** We show our screen; the others are told so. */
   readonly sharing = signal(false);
   /** Someone wants to see our screen, or no longer does. */
@@ -302,6 +304,7 @@ export class RoomService {
           // One of us may have changed the channel while it was on its way.
           if (this.inOwnChannel(channel)) this.texts.next({ peerId, text });
         },
+        move: (peerId, { to, channel }) => this.receiveMove(peerId, to, channel),
       });
 
       room.onPeerJoin = (peerId) => this.welcome(peerId, stream);
@@ -430,9 +433,11 @@ export class RoomService {
     this.selectedChannel.set(id);
   }
 
-  createGroup(): void {
+  /** Returns the id of the new channel. */
+  createGroup(): string {
     const channel = newChannel(this.channelState(), `g${randomId(10)}`, Date.now());
     this.broadcastChannel({ op: 'create', channel });
+    return channel.id;
   }
 
   /** An empty name brings the number back. */
@@ -481,6 +486,27 @@ export class RoomService {
     log('room', `removed by ${this.label(peerId)}`);
     this.kicked.next(this.peers().get(peerId)?.name ?? this.i18n.text('peer.anonymous'));
     void this.leave();
+  }
+
+  /** Asks a peer's app to change to a channel. Older versions just ignore it. */
+  movePeer(peerId: string, to: string): void {
+    const peer = this.peers().get(peerId);
+    const state = this.channelState();
+    if (!peer || resolveChannel(state, peer.channel) === to) return;
+    log('peer', `moving ${this.label(peerId)} to another channel`);
+    const channel = state.channels.find(({ id }) => id === to) ?? null;
+    void this.messages?.move.send({ to, channel }, { target: peerId });
+  }
+
+  private receiveMove(peerId: string, to: string, channel: Channel | null): void {
+    if (channel) this.applyChannel({ op: 'create', channel });
+    const from = this.channel();
+    // Someone else may have deleted the channel in the meantime.
+    if (to === from || resolveChannel(this.channelState(), to) !== to) return;
+    log('room', `moved to another channel by ${this.label(peerId)}`);
+    this.enterChannel(to);
+    const name = this.peers().get(peerId)?.name ?? this.i18n.text('peer.anonymous');
+    this.moved.next({ name, from });
   }
 
   /** Asks someone who shares their screen to send it to us, or to stop. */

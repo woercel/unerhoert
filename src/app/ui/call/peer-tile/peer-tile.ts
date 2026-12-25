@@ -2,17 +2,23 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   input,
+  signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { MatSliderModule } from '@angular/material/slider';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PEER_VOLUME_MAX } from '../../../core/audio/levels';
 import { routeLabel } from '../../../core/i18n/labels';
@@ -21,7 +27,9 @@ import { Peer, RoomService } from '../../../core/net/room';
 import { PeerStats } from '../../../core/net/peer-stats';
 import { ScreenShare } from '../../../core/screen/screen-share';
 import { Feedback } from '../../feedback';
+import { ChannelView } from '../channel-view';
 import { MemberRow } from '../member-row/member-row';
+import { Moving, NEW_CHANNEL } from '../moving/moving';
 
 @Component({
   selector: 'app-peer-tile',
@@ -31,6 +39,7 @@ import { MemberRow } from '../member-row/member-row';
     MatIconModule,
     MatMenuModule,
     MatSliderModule,
+    MatTooltipModule,
     TranslatePipe,
     MemberRow,
   ],
@@ -40,12 +49,28 @@ import { MemberRow } from '../member-row/member-row';
 })
 export class PeerTile {
   readonly peer = input.required<Peer>();
+  /** All channels, to move them to. */
+  readonly channels = input.required<ChannelView[]>();
   readonly away = input(false);
 
   private readonly room = inject(RoomService);
   private readonly i18n = inject(I18n);
   private readonly feedback = inject(Feedback);
   private readonly screen = inject(ScreenShare);
+  private readonly moving = inject(Moving);
+  private readonly injector = inject(Injector);
+  private readonly content = viewChild<ElementRef<HTMLElement>>('content');
+  private readonly trigger = viewChild(MatMenuTrigger);
+  protected readonly newChannel = NEW_CHANNEL;
+  /**
+   * Set while the menu shows where they can be moved: the height it had before. An open menu is not
+   * placed anew, so a longer list could end up outside the window.
+   */
+  protected readonly choosing = signal<number | null>(null);
+  protected readonly destinations = computed(() => {
+    const id = this.peer().id;
+    return this.channels().filter(({ members }) => !members.some((peer) => peer.id === id));
+  });
   protected readonly volumeMax = PEER_VOLUME_MAX;
   protected readonly watching = computed(() => this.screen.watched() === this.peer().id);
   protected readonly speaking = computed(() => this.room.speakingPeers().has(this.peer().id));
@@ -86,7 +111,29 @@ export class PeerTile {
     this.feedback.tell('setup.asked', { name: this.name() });
   }
 
+  /** The menu would take keys for itself that the slider and the buttons need. */
+  protected onMenuKey(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') event.stopPropagation();
+  }
+
+  protected chooseDestination(): void {
+    this.choosing.set(this.content()?.nativeElement.offsetHeight ?? null);
+    // The button that had the focus is gone.
+    this.focusMenu();
+  }
+
+  /** From here Tab reaches what is in the menu. */
+  protected focusMenu(): void {
+    afterNextRender(() => this.content()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected moveTo(channel: string): void {
+    this.trigger()?.closeMenu();
+    this.moving.move(this.peer().id, channel);
+  }
+
   protected async kick(): Promise<void> {
+    this.trigger()?.closeMenu();
     const id = this.peer().id;
     const question = { title: 'kick.title', message: 'kick.message', confirm: 'kick.confirm' };
     if (await this.feedback.confirm(question, { name: this.name() })) this.room.kick(id);

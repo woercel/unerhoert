@@ -25,8 +25,8 @@ export class Chat {
   private readonly log = signal<readonly ChatMessage[]>([]);
   private lastId = 0;
   private lastCueAt = -Infinity;
-  /** What is typed but not sent yet, and the channel it is meant for. */
-  private draft = { channel: '', text: '' };
+  /** What is typed but not sent yet, and the channel it is meant for; the latest comes first. */
+  private drafts: { channel: string; text: string }[] = [];
   private freshTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
@@ -76,12 +76,18 @@ export class Chat {
   }
 
   saveDraft(text: string): void {
-    this.draft = { channel: this.room.channel(), text };
+    const shown = this.draftHere();
+    this.drafts = this.drafts.filter((draft) => draft !== shown);
+    if (text) this.drafts.unshift({ channel: this.room.channel(), text });
   }
 
   /** What was typed here before, also if it was in a channel that is deleted by now. */
   savedDraft(): string {
-    return this.isHere(this.draft.channel) ? this.draft.text : '';
+    return this.draftHere()?.text ?? '';
+  }
+
+  private draftHere() {
+    return this.drafts.find(({ channel }) => this.isHere(channel));
   }
 
   private isHere(channel: string): boolean {
@@ -90,7 +96,7 @@ export class Chat {
 
   private forget(): void {
     this.log.set([]);
-    this.saveDraft('');
+    this.drafts = [];
     this.open.set(false);
     this.fresh.set(null);
   }

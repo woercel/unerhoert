@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   effect,
   inject,
   input,
@@ -15,32 +16,32 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, translate } from '@ngx-translate/core';
 import { AudioEngine } from '../../../core/audio/audio-engine';
 import { CHANNEL_NAME_MAX_LENGTH } from '../../../core/channels/channel-state';
-import { Peer } from '../../../core/net/room';
 import { Settings } from '../../../core/settings';
+import { ChannelView } from '../channel-view';
 import { MemberRow } from '../member-row/member-row';
+import { DragPerson } from '../moving/drag-person';
+import { Moving, SELF } from '../moving/moving';
 import { PeerTile } from '../peer-tile/peer-tile';
-
-export type ChannelView = {
-  id: string;
-  name: string;
-  /** The name someone gave it, empty if nobody did. */
-  givenName: string;
-  defaultName: string;
-  members: Peer[];
-  here: boolean;
-  count: number;
-  /** It can be renamed and deleted: all but the lobby. */
-  editable: boolean;
-};
 
 /** A channel surface; clicking anywhere on it moves you there. */
 @Component({
   selector: 'app-channel-card',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule, TranslatePipe, MemberRow, PeerTile],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
+    TranslatePipe,
+    DragPerson,
+    MemberRow,
+    PeerTile,
+  ],
   templateUrl: './channel-card.html',
   styleUrl: './channel-card.scss',
   host: {
     '[class.here]': 'channel().here',
+    '[class.target]': 'target()',
+    '[class.over]': 'over()',
+    '[attr.data-drop]': 'target() ? channel().id : null',
     '[attr.role]': 'channel().here ? null : "button"',
     '[attr.tabindex]': 'channel().here ? null : 0',
     '[attr.aria-label]': 'channel().here ? null : joinLabel() + " " + channel().name',
@@ -52,6 +53,8 @@ export type ChannelView = {
 })
 export class ChannelCard {
   readonly channel = input.required<ChannelView>();
+  /** All channels, to move people to. */
+  readonly channels = input.required<ChannelView[]>();
   readonly selfName = input.required<string>();
   readonly enter = output<void>();
   readonly rename = output<string>();
@@ -61,6 +64,18 @@ export class ChannelCard {
   protected readonly settings = inject(Settings);
   protected readonly joinLabel = translate('channel.join');
   protected readonly nameMaxLength = CHANNEL_NAME_MAX_LENGTH;
+  protected readonly self = SELF;
+  private readonly moving = inject(Moving);
+  /** The person being dragged could go here. */
+  protected readonly target = computed(() => {
+    const person = this.moving.dragged();
+    if (!person) return false;
+    const { here, members } = this.channel();
+    return person.id === SELF ? !here : !members.some(({ id }) => id === person.id);
+  });
+  protected readonly over = computed(
+    () => this.target() && this.moving.over() === this.channel().id,
+  );
   protected readonly renaming = signal(false);
   /** The name as it was when renaming started; someone else may change it meanwhile. */
   private nameBefore = '';

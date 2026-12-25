@@ -24,7 +24,9 @@
     </button>
   } @else {
     <span class="name">{{ channel().name }}</span>
-    @if (!channel().here) {
+    @if (over()) {
+      <span class="drop-hint">{{ 'move.here' | translate }}</span>
+    } @else if (!channel().here && !target()) {
       <span class="join-hint">{{ joinLabel() }}</span>
     }
   }
@@ -57,6 +59,7 @@
 
 @if (channel().here) {
   <app-member-row
+    [appDragPerson]="{ id: self, name: selfName() }"
     [name]="selfName()"
     [self]="true"
     [muted]="audio.muted()"
@@ -67,5 +70,12 @@
   />
 }
 @for (peer of channel().members; track peer.id) {
-  <app-peer-tile [peer]="peer" [away]="!channel().here" />
+  <app-peer-tile
+    [appDragPerson]="
+      peer.connecting || peer.name === null ? null : { id: peer.id, name: peer.name }
+    "
+    [peer]="peer"
+    [channels]="channels()"
+    [away]="!channel().here"
+  />
 }

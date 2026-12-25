@@ -173,6 +173,19 @@ describe('Chat', () => {
     expect(chat.open()).toBe(false);
   });
 
+  it('keeps a draft while another one is typed in the next channel', () => {
+    const { room, chat } = setup();
+    chat.saveDraft('for the lobby');
+    room.channel.set('g1');
+    chat.saveDraft('for the group');
+    room.channel.set('lobby');
+    expect(chat.savedDraft()).toBe('for the lobby');
+    chat.saveDraft('');
+    expect(chat.savedDraft()).toBe('');
+    room.channel.set('g1');
+    expect(chat.savedDraft()).toBe('for the group');
+  });
+
   it('keeps a draft in its channel and drops it once sent', () => {
     const { room, chat } = setup();
     chat.saveDraft('for the lobby');

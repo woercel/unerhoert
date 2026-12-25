@@ -36,6 +36,50 @@
   }
 }
 
+/* Someone is being dragged and can be dropped here. */
+:host(.target) {
+  outline: 1.5px dashed color-mix(in srgb, var(--mat-sys-primary) 55%, transparent);
+}
+
+:host(.target.over) {
+  outline: 2px solid var(--mat-sys-primary);
+  background: var(--mat-sys-secondary-container);
+}
+
+@media (hover: hover) {
+  app-member-row.draggable {
+    cursor: grab;
+
+    &:hover:not(.speaking) {
+      background: var(--mat-sys-surface-container-highest);
+    }
+  }
+}
+
+:host(.target) .action {
+  display: none;
+}
+
+app-member-row.dragged {
+  opacity: 0.28;
+}
+
+app-member-row.arrived {
+  animation: arrive 900ms ease-out;
+}
+
+@keyframes arrive {
+  from {
+    background: var(--mat-sys-primary-container);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-member-row.arrived {
+    animation: none;
+  }
+}
+
 .head {
   display: flex;
   align-items: center;
@@ -91,7 +135,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.join-hint {
+.join-hint,
+.drop-hint {
   margin-right: 8px;
   font: var(--mat-sys-label-large);
   color: var(--mat-sys-primary);

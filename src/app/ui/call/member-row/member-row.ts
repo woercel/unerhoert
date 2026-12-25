@@ -9,7 +9,7 @@ import { LevelMeter } from '../../level-meter/level-meter';
   selector: 'app-member-row',
   imports: [MatIconModule, TranslatePipe, LevelMeter],
   template: `
-    <img class="avatar" [src]="avatar()" alt="" />
+    <img class="avatar" [src]="avatar()" alt="" draggable="false" />
     <span class="name">
       {{ name() }}
       @if (self()) {

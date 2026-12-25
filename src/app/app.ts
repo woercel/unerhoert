@@ -17,7 +17,9 @@ import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioEngine } from './core/audio/audio-engine';
+import { LOBBY } from './core/channels/channel-state';
 import { MuteHotkey } from './core/hotkey/mute-hotkey';
+import { channelName } from './core/i18n/labels';
 import { I18n } from './core/i18n/language';
 import { inviteLink, parseInvite, sameRoom } from './core/invite';
 import { RoomService } from './core/net/room';
@@ -33,6 +35,7 @@ import { SettingsPanel } from './ui/settings-panel/settings-panel';
 import { TechPill } from './ui/tech/tech-pill';
 
 const SETUP_OFFER_MS = 10_000;
+const MOVE_BACK_MS = 10_000;
 
 const SPLASH_MIN_MS = 900;
 const SPLASH_FADE_MS = 400;
@@ -83,6 +86,7 @@ export class App {
     this.hintAtBlockedSound();
     this.passOnSetupRequests();
     this.tellWhenRemoved();
+    this.tellWhenMoved();
     this.tellWhenMicrophoneSwapped();
     this.followPastedLinks();
     this.fadeOutSplash();
@@ -134,6 +138,30 @@ export class App {
     });
     effect(() => {
       if (this.room.status() === 'joining') untracked(() => notice?.dismiss());
+    });
+  }
+
+  /** The way back is only offered while we are still where they moved us. */
+  private tellWhenMoved(): void {
+    let notice: MatSnackBarRef<TextOnlySnackBar> | null = null;
+    let movedTo = '';
+    this.room.moved.subscribe(({ name, from }) => {
+      movedTo = this.room.channel();
+      const channel = channelName(this.i18n, this.room.channelState(), movedTo);
+      notice = this.feedback.offer(
+        movedTo === LOBBY ? 'move.movedToLobby' : 'move.moved',
+        'move.back',
+        {
+          params: { name, channel },
+          duration: MOVE_BACK_MS,
+          aboveDock: true,
+          onAction: () => this.room.enterChannel(from),
+        },
+      );
+    });
+    effect(() => {
+      const there = this.room.status() === 'joined' && this.room.channel() === movedTo;
+      if (!there) untracked(() => notice?.dismiss());
     });
   }
 

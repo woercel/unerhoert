@@ -1,4 +1,4 @@
-import { readInfo, readText } from './room-messages';
+import { readInfo, readMove, readText } from './room-messages';
 
 describe('readInfo', () => {
   const lobby = { name: 'Mia', muted: false, channel: 'lobby' };
@@ -58,5 +58,19 @@ describe('readText', () => {
     expect(readText({ channel: 'lobby', text: 7 })).toBeNull();
     expect(readText({ text: 'hi' })).toBeNull();
     expect(readText(null)).toBeNull();
+  });
+});
+
+describe('readMove', () => {
+  it('takes over where to go and the channel that came along', () => {
+    const channel = { id: 'g1', number: 2, createdAt: 5 };
+    expect(readMove({ to: 'g1', channel })).toEqual({ to: 'g1', channel });
+    expect(readMove({ to: 'lobby' })).toEqual({ to: 'lobby', channel: null });
+  });
+
+  it('drops nonsense', () => {
+    expect(readMove({ to: '' })).toBeNull();
+    expect(readMove({ to: 7 })).toBeNull();
+    expect(readMove(null)).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { Channel, LOBBY } from '../channels/channel-state';
+import { Channel, ChannelState, LOBBY, numbered } from '../channels/channel-state';
 import { KeyLabels } from '../hotkey/key-binding';
 import { Route } from '../net/peer-stats';
 import { I18n } from './language';
@@ -28,4 +28,10 @@ export function defaultChannelName(i18n: I18n, channel: Channel | typeof LOBBY):
   return channel === LOBBY
     ? i18n.text('channel.lobby')
     : i18n.text('channel.group', { number: channel.number });
+}
+
+/** What a channel is called: the name someone gave it, or else its default name. */
+export function channelName(i18n: I18n, state: ChannelState, id: string): string {
+  const channel = numbered(state).find((c) => c.id === id) ?? LOBBY;
+  return (channel !== LOBBY && channel.name?.text) || defaultChannelName(i18n, channel);
 }

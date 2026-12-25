@@ -1,5 +1,5 @@
 import type { Room } from '@trystero-p2p/nostr';
-import { ChannelMessage, LOBBY } from '../channels/channel-state';
+import { Channel, ChannelMessage, LOBBY } from '../channels/channel-state';
 import { cleanText } from '../chat/chat-log';
 import { NAME_MAX_LENGTH, RosterEntry } from './roster';
 
@@ -22,6 +22,9 @@ type WatchRequest = { on: boolean };
 /** Something written to the people in one channel. */
 type TextMessage = { channel: string; text: string };
 
+/** Asks someone to change to a channel. It comes along in case they have not heard of it yet. */
+type MoveRequest = { to: string; channel: Channel | null };
+
 type Handlers = {
   info(peerId: string, info: PeerInfo): void;
   channel(message: ChannelMessage): void;
@@ -31,6 +34,7 @@ type Handlers = {
   kick(peerId: string): void;
   watch(peerId: string, on: boolean): void;
   text(peerId: string, message: TextMessage): void;
+  move(peerId: string, request: MoveRequest): void;
 };
 
 export type RoomMessages = ReturnType<typeof openMessages>;
@@ -59,7 +63,12 @@ export function openMessages(room: Room, on: Handlers) {
     const message = readText(raw);
     if (message) on.text(peerId, message);
   };
-  return { info, channel, roster, bye, setup, kick, watch, text };
+  const move = room.makeAction<MoveRequest>('move');
+  move.onMessage = (raw, { peerId }) => {
+    const request = readMove(raw);
+    if (request) on.move(peerId, request);
+  };
+  return { info, channel, roster, bye, setup, kick, watch, text, move };
 }
 
 type ReceivedInfo = {
@@ -98,4 +107,11 @@ export function readText(raw: unknown): TextMessage | null {
   if (typeof channel !== 'string' || typeof text !== 'string') return null;
   const clean = cleanText(text);
   return clean ? { channel, text: clean } : null;
+}
+
+/** Checks a received move; it is untrusted. The channel is checked when it is applied. */
+export function readMove(raw: unknown): MoveRequest | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { to, channel } = raw as Partial<MoveRequest>;
+  return typeof to === 'string' && to ? { to, channel: channel ?? null } : null;
 }

@@ -26,15 +26,22 @@
         @for (channel of channels(); track channel.id) {
           <app-channel-card
             [channel]="channel"
+            [channels]="channels()"
             [selfName]="selfName()"
             (enter)="room.enterChannel(channel.id)"
             (rename)="room.renameGroup(channel.id, $event)"
             (remove)="deleteGroup(channel)"
           />
         }
-        <button class="new-group" (click)="room.createGroup()">
+        <button
+          class="new-group"
+          [class.target]="moving.dragged()"
+          [class.over]="moving.over() === newChannel"
+          [attr.data-drop]="moving.dragged() ? newChannel : null"
+          (click)="room.createGroup()"
+        >
           <mat-icon>add</mat-icon>
-          <span>{{ 'call.newGroup' | translate }}</span>
+          <span>{{ (moving.dragged() ? 'move.newChannel' : 'call.newGroup') | translate }}</span>
         </button>
       </div>
       @if (chat.open()) {
@@ -83,7 +90,7 @@
 </ng-template>
 
 <ng-template #dock>
-  <div class="dock">
+  <div class="dock" [class.aside]="moving.dragged()">
     <ng-container [ngTemplateOutlet]="mute" />
     @if (screen.supported) {
       <app-share-button />
@@ -124,3 +131,5 @@
 }
 
 <app-chat-peek [class.cinema]="view() === 'cinema'" (open)="chat.open.set(true)" />
+
+<app-drag-ghost />

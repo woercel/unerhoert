@@ -10,6 +10,8 @@ type OfferOptions = {
   params?: InterpolationParameters;
   /** Without it the message stays until it is dismissed. */
   duration?: number;
+  /** Leaves the buttons of the call free, for messages that may make you want to use them. */
+  aboveDock?: boolean;
   onAction?: () => void;
 };
 
@@ -27,9 +29,10 @@ export class Feedback {
 
   /** A message with a button. */
   offer(key: string, action: string, options: OfferOptions = {}): MatSnackBarRef<TextOnlySnackBar> {
-    const { params, duration, onAction } = options;
+    const { params, duration, aboveDock, onAction } = options;
     const ref = this.snackBar.open(this.i18n.text(key, params), this.i18n.text(action), {
       duration,
+      panelClass: aboveDock ? 'above-dock' : undefined,
     });
     if (onAction) ref.onAction().subscribe(onAction);
     return ref;

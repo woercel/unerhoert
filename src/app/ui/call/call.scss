@@ -122,6 +122,18 @@
     outline: 2px solid var(--mat-sys-primary);
     outline-offset: 2px;
   }
+
+  // Someone is being dragged and can be dropped here.
+  &.target {
+    border-color: color-mix(in srgb, var(--mat-sys-primary) 55%, transparent);
+    color: var(--mat-sys-on-surface);
+  }
+
+  &.over {
+    border-style: solid;
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-secondary-container);
+  }
 }
 
 .alone {
@@ -147,6 +159,12 @@
   background: var(--mat-sys-surface-container-highest);
   box-shadow: var(--mat-sys-level2);
   transform: translateX(-50%);
+  transition: opacity 150ms;
+
+  // The channels below it are what matters while someone is being dragged.
+  &.aside {
+    opacity: 0.3;
+  }
 
   > button {
     width: 52px;

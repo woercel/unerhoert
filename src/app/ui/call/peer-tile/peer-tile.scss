@@ -12,7 +12,8 @@
   border: 0;
   border-radius: var(--row-radius, var(--mat-sys-corner-medium));
   background: none;
-  cursor: pointer;
+  /* A click opens the menu, but the mouse can also drag them away. */
+  cursor: grab;
 
   & + app-member-row {
     pointer-events: none;
@@ -25,6 +26,60 @@
   &:focus-visible {
     outline: 2px solid var(--mat-sys-primary);
     outline-offset: 2px;
+  }
+}
+
+@media (hover: hover) {
+  :host(.draggable) app-member-row.with-more {
+    cursor: grab;
+  }
+
+  :host(:hover) app-member-row.with-more {
+    background: var(--mat-sys-surface-container-highest);
+  }
+}
+
+:host(.dragged) {
+  opacity: 0.28;
+}
+
+:host(.arrived) app-member-row {
+  animation: arrive 900ms ease-out;
+}
+
+@keyframes arrive {
+  from {
+    background: var(--mat-sys-primary-container);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.arrived) app-member-row {
+    animation: none;
+  }
+}
+
+.with-more {
+  padding-right: 48px;
+}
+
+.more {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+@media (hover: hover) {
+  .more {
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+
+  :host(:hover) .more,
+  .more:focus-visible,
+  .more[aria-expanded='true'] {
+    opacity: 1;
   }
 }
 
@@ -91,6 +146,9 @@
   box-sizing: border-box;
   width: 280px;
   padding: 8px 16px;
+  outline: none;
+  display: flex;
+  flex-direction: column;
 }
 
 .menu-name {
@@ -127,6 +185,23 @@
   width: calc(100% + 24px);
   margin: 4px -12px 0;
   justify-content: flex-start;
+}
+
+.destinations {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  max-height: 232px;
+  margin: 0 -16px;
+  /* The buttons reach a little beyond their height, for fingers. */
+  padding: 4px 16px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+.channel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .kick {

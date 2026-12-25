@@ -101,6 +101,15 @@
     "kicked": "{{name}} removed you from the room.",
     "dismiss": "OK"
   },
+  "move": {
+    "to": "Move to",
+    "choose": "Move {{name}}",
+    "here": "Drop here",
+    "newChannel": "Into a new channel",
+    "moved": "{{name}} moved you to {{channel}}",
+    "movedToLobby": "{{name}} moved you to the lobby",
+    "back": "Go back"
+  },
   "switchRoom": {
     "title": "Switch to “{{name}}”?",
     "message": "You will leave the room you are in.",

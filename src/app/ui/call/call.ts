@@ -26,10 +26,13 @@ import { ScreenShare } from '../../core/screen/screen-share';
 import { Settings } from '../../core/settings';
 import { Feedback } from '../feedback';
 import { TechCard } from '../tech/tech-card';
-import { ChannelCard, ChannelView } from './channel-card/channel-card';
+import { ChannelCard } from './channel-card/channel-card';
+import { ChannelView } from './channel-view';
 import { ChatPanel } from './chat-panel/chat-panel';
 import { ChatPeek } from './chat-peek/chat-peek';
 import { Cinema } from './cinema/cinema';
+import { DragGhost } from './moving/drag-ghost';
+import { Moving, NEW_CHANNEL } from './moving/moving';
 import { ShareButton } from './share-button/share-button';
 import { Stage } from './stage/stage';
 
@@ -54,6 +57,7 @@ type Notice = { icon: string; key: string; params?: Record<string, number> };
     ChatPanel,
     ChatPeek,
     Cinema,
+    DragGhost,
     ShareButton,
     Stage,
     TechCard,
@@ -73,6 +77,8 @@ export class Call {
   protected readonly screen = inject(ScreenShare);
   protected readonly settings = inject(Settings);
   protected readonly chat = inject(Chat);
+  protected readonly moving = inject(Moving);
+  protected readonly newChannel = NEW_CHANNEL;
   private readonly feedback = inject(Feedback);
   private readonly i18n = inject(I18n);
   private readonly chatButton = viewChild<unknown, ElementRef<HTMLElement>>('chatButton', {
