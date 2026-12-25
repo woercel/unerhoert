@@ -77,13 +77,14 @@ This has consequences worth knowing:
 
 ## Troubleshooting
 
-| Problem                                | What helps                                                                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Others stay on “connecting…”           | Turn off VPN extensions in the browser and reload the page                                                      |
-| People who join later cannot reach you | Set your computer's clock to automatic                                                                          |
-| Nobody finds each other                | Check that everyone uses the same link, or open a new room with another connection method under **Choose room** |
-| The others hear themselves             | Whoever uses speakers turns off headphone mode                                                                  |
-| You are too quiet even at full volume  | Turn up the input level in the system settings or the headset's software, then run the recording setup again    |
+| Problem                                                           | What helps                                                                                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Others stay on “connecting…”                                      | Turn off VPN extensions in the browser and reload the page                                                      |
+| “Your browser blocks direct connections” in Vanadium (GrapheneOS) | Set Privacy and security → WebRTC IP handling policy to “Default public interface only” and reload the page     |
+| People who join later cannot reach you                            | Set your computer's clock to automatic                                                                          |
+| Nobody finds each other                                           | Check that everyone uses the same link, or open a new room with another connection method under **Choose room** |
+| The others hear themselves                                        | Whoever uses speakers turns off headphone mode                                                                  |
+| You are too quiet even at full volume                             | Turn up the input level in the system settings or the headset's software, then run the recording setup again    |
 
 If none of this helps, the connection log in the settings shows what happened. It contains names
 and connection details, but no room links.

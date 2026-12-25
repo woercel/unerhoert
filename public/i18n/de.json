@@ -81,7 +81,7 @@
     "searching": "Suche nach anderen im Raum…",
     "inputLost": "Dein Mikrofon ist weg, niemand hört dich. Steck es wieder an oder wähl in den Einstellungen ein anderes.",
     "offline": "Verbindung verloren. Verbinde neu, sobald du wieder online bist…",
-    "directBlocked": "Dein Browser blockiert direkte Verbindungen, vermutlich durch ein VPN-Plugin. Schalte es aus und lade die Seite neu, sonst hört ihr euch nicht.",
+    "directBlocked": "Dein Browser blockiert direkte Verbindungen, so hört ihr euch nicht. Meist ist es ein VPN-Plugin, bei Vanadium die Einstellung „WebRTC IP handling policy“. Ändere das und lade die Seite neu.",
     "clockBehind": "Die Uhr an deinem Rechner geht {{seconds}} Sekunden nach. Stell sie auf automatisch, sonst kommen Verbindungen zu Neuen vielleicht nicht zustande.",
     "clockAhead": "Die Uhr an deinem Rechner geht {{seconds}} Sekunden vor. Stell sie auf automatisch, sonst kommen Verbindungen zu Neuen vielleicht nicht zustande.",
     "newGroup": "Neuer Kanal",
