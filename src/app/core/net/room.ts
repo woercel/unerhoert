@@ -64,6 +64,9 @@ const STRATEGIES: Record<
   mqtt: () => import('@trystero-p2p/mqtt'),
 };
 
+/** Who in the channel a text went out to. */
+export type Reach = 'all' | 'some' | 'nobody';
+
 export type RoomStatus = 'idle' | 'joining' | 'joined';
 
 export type Peer = {
@@ -146,6 +149,8 @@ export class RoomService {
   readonly watchRequests = new Subject<{ peerId: string; on: boolean }>();
   /** Someone's screen arrived. */
   readonly screens = new Subject<{ peerId: string; stream: MediaStream }>();
+  /** Someone wrote something in our channel. */
+  readonly texts = new Subject<{ peerId: string; text: string }>();
 
   readonly channel = computed(() => resolveChannel(this.channelState(), this.selectedChannel()));
   readonly peerList = computed(() => [...this.peers().values()]);
@@ -293,6 +298,10 @@ export class RoomService {
         setup: (peerId) => this.receiveSetupRequest(peerId),
         kick: (peerId) => this.receiveKick(peerId),
         watch: (peerId, on) => this.watchRequests.next({ peerId, on }),
+        text: (peerId, { channel, text }) => {
+          // One of us may have changed the channel while it was on its way.
+          if (this.inOwnChannel(channel)) this.texts.next({ peerId, text });
+        },
       });
 
       room.onPeerJoin = (peerId) => this.welcome(peerId, stream);
@@ -478,6 +487,25 @@ export class RoomService {
   askToWatch(peerId: string, on: boolean): void {
     if (!this.peers().has(peerId)) return;
     void this.messages?.watch.send({ on }, { target: peerId });
+  }
+
+  /**
+   * Sends a text to the people in our channel and tells how many of them it went out to. Older
+   * versions just ignore it.
+   */
+  async sendText(text: string): Promise<Reach> {
+    const messages = this.messages;
+    const here = this.roster().filter((peer) => this.inOwnChannel(peer.channel));
+    // Without a name they have not told us their channel yet.
+    const connected = here.filter((peer) => !peer.connecting && peer.name !== null);
+    const message = { channel: this.channel(), text };
+    const sends = messages
+      ? connected.map(({ id }) => messages.text.send(message, { target: id }))
+      : [];
+    const results = await Promise.allSettled(sends);
+    const sent = results.filter(({ status }) => status === 'fulfilled').length;
+    if (!sent) return 'nobody';
+    return sent === here.length ? 'all' : 'some';
   }
 
   connectionTo(peerId: string): RTCPeerConnection | undefined {

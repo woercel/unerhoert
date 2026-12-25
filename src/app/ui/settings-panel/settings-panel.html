@@ -144,6 +144,11 @@
             (ngModelChange)="changeHeadphoneMode($event)"
           />
         </div>
+
+        <div class="row">
+          <span class="label" id="chat-sound-label">{{ 'chat.sound' | translate }}</span>
+          <mat-slide-toggle aria-labelledby="chat-sound-label" [(ngModel)]="settings.chatSound" />
+        </div>
       </section>
     }
     @case ('me') {

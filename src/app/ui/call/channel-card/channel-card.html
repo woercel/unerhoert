@@ -69,3 +69,6 @@
 @for (peer of channel().members; track peer.id) {
   <app-peer-tile [peer]="peer" [away]="!channel().here" />
 }
+@if (channel().here) {
+  <app-channel-chat [channelName]="channel().name" />
+}

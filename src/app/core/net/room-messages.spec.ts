@@ -1,4 +1,4 @@
-import { readInfo } from './room-messages';
+import { readInfo, readText } from './room-messages';
 
 describe('readInfo', () => {
   const lobby = { name: 'Mia', muted: false, channel: 'lobby' };
@@ -44,5 +44,19 @@ describe('readInfo', () => {
     });
     expect(readInfo(null)).toBeNull();
     expect(readInfo('text')).toBeNull();
+  });
+});
+
+describe('readText', () => {
+  it('takes over the text without the space around it', () => {
+    expect(readText({ channel: 'lobby', text: ' hi ' })).toEqual({ channel: 'lobby', text: 'hi' });
+  });
+
+  it('cuts long texts and drops empty ones and nonsense', () => {
+    expect(readText({ channel: 'lobby', text: 'x'.repeat(9000) })?.text).toHaveLength(2000);
+    expect(readText({ channel: 'lobby', text: ' \n ' })).toBeNull();
+    expect(readText({ channel: 'lobby', text: 7 })).toBeNull();
+    expect(readText({ text: 'hi' })).toBeNull();
+    expect(readText(null)).toBeNull();
   });
 });

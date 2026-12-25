@@ -1,0 +1,66 @@
+@if (olderCount(); as count) {
+  <button class="older" [attr.aria-expanded]="unfolded()" (click)="toggleOlder()">
+    <mat-icon>{{ unfolded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+    @if (unfolded()) {
+      {{ 'chat.fold' | translate }}
+    } @else {
+      {{ (count === 1 ? 'chat.older.one' : 'chat.older.many') | translate: { count } }}
+    }
+  </button>
+}
+
+<div
+  #list
+  class="list"
+  role="log"
+  [attr.aria-label]="'chat.title' | translate"
+  (scroll)="onScroll(list)"
+>
+  @for (block of blocks(); track block.id) {
+    <div class="block">
+      <img [src]="block.avatar" alt="" />
+      <div class="said">
+        <span class="name">{{ block.name }}</span>
+        <time>{{ block.time }}</time>
+        @for (message of block.messages; track message.id) {
+          <p dir="auto">
+            @for (part of message.parts; track $index) {
+              @if (part.href) {
+                <a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+              } @else {
+                <span>{{ part.text }}</span>
+              }
+            }
+          </p>
+          @if (message.missed; as missed) {
+            <span class="missed">{{ 'chat.missed.' + missed | translate }}</span>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<form #form (submit)="send($event, field)">
+  <input
+    #field
+    autocomplete="off"
+    enterkeyhint="send"
+    [maxLength]="maxLength"
+    [placeholder]="'chat.write' | translate: { channel: channelName() }"
+    [attr.aria-label]="'chat.write' | translate: { channel: channelName() }"
+    (input)="saveDraft(field.value)"
+    (focus)="setTyping(true)"
+    (blur)="setTyping(false)"
+    (keydown.escape)="field.blur()"
+  />
+  <button
+    matIconButton
+    type="submit"
+    (mousedown)="$event.preventDefault()"
+    [matTooltip]="'chat.send' | translate"
+    [attr.aria-label]="'chat.send' | translate"
+  >
+    <mat-icon>send</mat-icon>
+  </button>
+</form>

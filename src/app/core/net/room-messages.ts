@@ -1,5 +1,6 @@
 import type { Room } from '@trystero-p2p/nostr';
 import { ChannelMessage, LOBBY } from '../channels/channel-state';
+import { cleanText } from '../chat/chat-log';
 import { NAME_MAX_LENGTH, RosterEntry } from './roster';
 
 /** What everyone tells the others about themselves. */
@@ -18,6 +19,9 @@ export type PeerInfo = {
 /** Asks someone who shares their screen to send it to us, or to stop. */
 type WatchRequest = { on: boolean };
 
+/** Something written to the people in one channel. */
+type TextMessage = { channel: string; text: string };
+
 type Handlers = {
   info(peerId: string, info: PeerInfo): void;
   channel(message: ChannelMessage): void;
@@ -26,6 +30,7 @@ type Handlers = {
   setup(peerId: string): void;
   kick(peerId: string): void;
   watch(peerId: string, on: boolean): void;
+  text(peerId: string, message: TextMessage): void;
 };
 
 export type RoomMessages = ReturnType<typeof openMessages>;
@@ -49,7 +54,12 @@ export function openMessages(room: Room, on: Handlers) {
   kick.onMessage = (_, { peerId }) => on.kick(peerId);
   const watch = room.makeAction<WatchRequest>('watch');
   watch.onMessage = (message, { peerId }) => on.watch(peerId, message?.on === true);
-  return { info, channel, roster, bye, setup, kick, watch };
+  const text = room.makeAction<TextMessage>('text');
+  text.onMessage = (raw, { peerId }) => {
+    const message = readText(raw);
+    if (message) on.text(peerId, message);
+  };
+  return { info, channel, roster, bye, setup, kick, watch, text };
 }
 
 type ReceivedInfo = {
@@ -79,4 +89,13 @@ export function readInfo(raw: unknown): ReceivedInfo | null {
         ? { op: 'create', channel: { id: channel, number, createdAt } }
         : null,
   };
+}
+
+/** Checks a received text and cuts it to size; it is untrusted. */
+export function readText(raw: unknown): TextMessage | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { channel, text } = raw as Partial<TextMessage>;
+  if (typeof channel !== 'string' || typeof text !== 'string') return null;
+  const clean = cleanText(text);
+  return clean ? { channel, text: clean } : null;
 }

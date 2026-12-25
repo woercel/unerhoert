@@ -44,6 +44,12 @@ describe('playCue', () => {
     expect(leave.frequencies[0]).toBeGreaterThan(leave.frequencies[1]);
   });
 
+  it('plays a single note for a message', () => {
+    const { context, frequencies } = fakeContext();
+    playCue(context, 'message');
+    expect(frequencies).toHaveLength(1);
+  });
+
   it('returns when the chime has ended', () => {
     const { context } = fakeContext();
     const end = playCue(context, 'leave');

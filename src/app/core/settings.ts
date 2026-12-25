@@ -23,6 +23,8 @@ export class Settings {
   readonly outputId = persisted('output', '');
   /** Master output gain applied to all received voices, in percent. */
   readonly outputVolume = persisted('outputVolume', 100);
+  /** Chime when someone writes something in the channel. */
+  readonly chatSound = persisted('chatSound', true);
   readonly gateDb = persisted('gateDb', GATE_DEFAULT_DB);
   /** The voice threshold, null while the gate is off. */
   readonly activeGateDb = computed(() => (isGateEnabled(this.gateDb()) ? this.gateDb() : null));

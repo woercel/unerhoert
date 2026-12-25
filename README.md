@@ -38,6 +38,8 @@ It is worth the minute.
 **Rooms**
 
 - A lobby and any number of channels. You only hear the people in your own channel.
+- A text chat in each channel, for links and for those who cannot talk. It reaches whoever is in the
+  channel at that moment and is stored nowhere.
 - Everyone has the same rights: anyone can create, rename and delete channels or remove someone
   from the room. Whoever was removed can come back with the link.
 - A reload takes you back to the same room and channel, muted if you were muted before
@@ -65,8 +67,9 @@ This has consequences worth knowing:
 - **The link is the key.** It contains the room name, password and connection method. Anyone who
   has it can join. All of that is in the part after the `#`, which browsers do not send to the web
   server.
-- **Audio and shared screens are encrypted** between the browsers, as always with WebRTC. The connection details that
-  pass through the relays are encrypted with a key derived from the room and its password.
+- **Audio, shared screens and texts are encrypted** between the browsers, as always with WebRTC.
+  The connection details that pass through the relays are encrypted with a key derived from the
+  room and its password.
 - **The others can see your IP address**, because you are connected to them directly.
 - **Upload grows with the channel.** Each listener gets their own copy: at 128 kbit/s and four
   listeners, that is about 0.5 Mbit/s. A shared screen is only sent to those who watch it, but takes
@@ -120,6 +123,7 @@ src/app/core/
   net/            room, peers, signalling, audio routing, WebRTC adjustments
   screen/         screen sharing: capture, size and bitrate, sending to those who watch
   channels/       channel state shared between peers
+  chat/           text messages within a channel
   diagnostics/    connection log
   hotkey/         mute key
   i18n/           language selection

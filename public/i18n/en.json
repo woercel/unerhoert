@@ -137,6 +137,21 @@
     "exitFullscreen": "Exit full screen",
     "close": "Stop watching"
   },
+  "chat": {
+    "title": "Chat",
+    "write": "Message {{channel}}",
+    "send": "Send",
+    "older": {
+      "one": "Show one older message",
+      "many": "Show {{count}} older messages"
+    },
+    "fold": "Show only the latest",
+    "missed": {
+      "some": "Not everyone got this",
+      "nobody": "Nobody got this"
+    },
+    "sound": "Sound for new messages"
+  },
   "self": {
     "youShort": "you",
     "gate": "Voice threshold",
