@@ -27,6 +27,7 @@ import {
   MIC_VOLUME_MAX,
   OUTPUT_VOLUME_MAX,
 } from '../../core/audio/levels';
+import { HAS_PRIVACY_PAGES } from '../../core/deployment';
 import { flushLog, formatLog } from '../../core/diagnostics/log';
 import { MuteHotkey } from '../../core/hotkey/mute-hotkey';
 import { I18n, Language } from '../../core/i18n/language';
@@ -99,6 +100,7 @@ export class SettingsPanel {
 
   protected readonly joined = computed(() => this.room.status() !== 'idle');
   protected readonly nameMaxLength = NAME_MAX_LENGTH;
+  protected readonly hasPrivacyPages = HAS_PRIVACY_PAGES;
   protected readonly micVolumeMax = MIC_VOLUME_MAX;
   protected readonly outputVolumeMax = OUTPUT_VOLUME_MAX;
   protected readonly gateOffDb = GATE_OFF_DB;

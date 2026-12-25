@@ -31,7 +31,10 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": ["src/styles.scss"],
+            "define": {
+              "PRIVACY_PAGES": "false"
+            }
           },
           "configurations": {
             "production": {
@@ -53,6 +56,21 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "live": {
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "deploy"
+                }
+              ],
+              "define": {
+                "PRIVACY_PAGES": "true"
+              }
             }
           },
           "defaultConfiguration": "production"
@@ -65,6 +83,9 @@
             },
             "development": {
               "buildTarget": "unerhoert:build:development"
+            },
+            "live": {
+              "buildTarget": "unerhoert:build:development,live"
             }
           },
           "defaultConfiguration": "development"

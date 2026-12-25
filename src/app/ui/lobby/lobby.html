@@ -68,6 +68,8 @@
   </mat-form-field>
 </mat-expansion-panel>
 
-<a class="privacy" [href]="'privacy.page' | translate" target="_blank" rel="noopener">{{
-  'privacy.title' | translate
-}}</a>
+@if (hasPrivacyPages) {
+  <a class="privacy" [href]="'privacy.page' | translate" target="_blank" rel="noopener">{{
+    'privacy.title' | translate
+  }}</a>
+}

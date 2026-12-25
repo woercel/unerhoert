@@ -28,6 +28,7 @@ import {
   parseInvite,
   randomId,
 } from '../../core/invite';
+import { HAS_PRIVACY_PAGES } from '../../core/deployment';
 import { lastRoom } from '../../core/last-room';
 import { ChunkLoadError } from '../../core/load-chunk';
 import { RoomService } from '../../core/net/room';
@@ -70,6 +71,7 @@ export class Lobby {
   protected readonly joining = computed(() => this.room.status() === 'joining');
   protected readonly error = signal<JoinError | null>(null);
   protected readonly nameMaxLength = NAME_MAX_LENGTH;
+  protected readonly hasPrivacyPages = HAS_PRIVACY_PAGES;
   protected readonly rendezvous = RENDEZVOUS;
   protected readonly setup = inject(RecordingSetupLauncher);
 

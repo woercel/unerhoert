@@ -125,6 +125,7 @@ src/app/core/
 src/app/ui/       components: lobby, call, settings, recording setup …
 public/worklets/  voice threshold as an AudioWorklet
 public/i18n/      translations
+deploy/           privacy policy, only part of the build for unerhört.app
 ```
 
 ### Translations
@@ -133,13 +134,16 @@ Texts are in `public/i18n/en.json` and `public/i18n/de.json`. Templates use the 
 from [ngx-translate](https://ngx-translate.org/), code uses `I18n.text()`. A test fails if the two
 files differ in keys or placeholders.
 
-The privacy policy is two static pages, `public/datenschutz.html` and `public/privacy.html`. Update
-both when the app starts to contact another service or to store something new.
-
 ### Deployment
 
 Every push to `main` runs the tests and the build, then deploys to GitHub Pages. Pull requests are
 tested and built but not deployed. See [`ci.yml`](.github/workflows/ci.yml).
+
+The privacy policy is two static pages in `deploy/`, one in German and one in English. They name who
+runs unerhört.app, so only the `live` build configuration adds them and the links to them, and
+`ci.yml` uses it only in this repository. If you host the app yourself, write your own. Update both
+pages when the app starts to contact another service or to store something new. To see them locally,
+run `npm start -- --configuration live`.
 
 ## License
 

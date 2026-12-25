@@ -28,8 +28,17 @@ jobs:
       - name: Test
         run: npm run test:ci
 
+      # The privacy policy names who runs unerhört.app, so copies of the repo build without it.
       - name: Build
+        if: github.repository != 'woercel/unerhoert'
         run: npm run build -- --base-href ./
+
+      - name: Build for unerhört.app
+        if: github.repository == 'woercel/unerhoert'
+        run: |
+          npm run build -- --base-href ./ --configuration production,live
+          cd dist/unerhoert/browser
+          test -s datenschutz.html && test -s privacy.html && test -s legal.css
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
