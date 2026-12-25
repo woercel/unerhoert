@@ -107,6 +107,7 @@ The app then runs at http://localhost:4200.
 | `npm run test:ci` | Unit tests, run once                |
 | `npm run build`   | Production build in `dist/`         |
 | `npm run format`  | Format the source with Prettier     |
+| `npm run release` | Make a release, see below           |
 
 To try a call on your own, open the invite link in a second tab and append `&tone=1` before joining.
 That tab then sends a stereo test tone instead of the microphone.
@@ -122,9 +123,12 @@ src/app/core/
   diagnostics/    connection log
   hotkey/         mute key
   i18n/           language selection
+  release/        what each release brought, which build is running
 src/app/ui/       components: lobby, call, settings, recording setup …
 public/worklets/  voice threshold as an AudioWorklet
 public/i18n/      translations
+public/beasts/    the beast of each release
+tools/            making a release, noting the commit in a build
 deploy/           privacy policy, only part of the build for unerhört.app
 ```
 
@@ -144,6 +148,28 @@ runs unerhört.app, so only the `live` build configuration adds them and the lin
 `ci.yml` uses it only in this repository. If you host the app yourself, write your own. Update both
 pages when the app starts to contact another service or to store something new. To see them locally,
 run `npm start -- --configuration live`.
+
+### Releases
+
+Every release with new features gets a beast, one with nothing but fixes puts a plaster on the last
+one. The app shows the news once to everyone who comes back.
+
+```bash
+npm run release
+```
+
+The command works out the next version from the commits since the last tag: `fix:` makes it 1.1.1,
+`feat:` 1.2.0 and `feat!:` or `BREAKING CHANGE:` 2.0.0. It opens a draft of the news in the editor, in
+German and English, and waits until you close it. Then it raises the version, draws the beast, runs
+the tests and the build, commits and tags. It asks before it pushes. The tag makes
+[`release.yml`](.github/workflows/release.yml) publish the release on GitHub.
+
+- `npm run release -- minor` sets the step yourself: `patch`, `minor` or `major`.
+- The draft is kept in `release-draft.json` until the release is made, so you can stop and go on later.
+  What you commit in the meantime is added to it.
+- The editor is `VISUAL` or `EDITOR`, then the one of Git, then VS Code.
+- The beasts are in [`tools/release/beasts.mjs`](tools/release/beasts.mjs). When they run out, put
+  together a new one from the parts there.
 
 ## License
 

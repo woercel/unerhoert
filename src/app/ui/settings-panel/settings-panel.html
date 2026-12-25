@@ -251,6 +251,17 @@
         </div>
       </section>
 
+      <section>
+        <div class="release">
+          <img [src]="picture" alt="" width="44" height="44" />
+          <div>
+            <span class="label">Unerhört {{ version }}</span>
+            <p class="hint">{{ release.beast.name }}</p>
+          </div>
+          <button matButton (click)="news.open(release)">{{ 'news.show' | translate }}</button>
+        </div>
+      </section>
+
       @if (hasPrivacyPages) {
         <section>
           <a class="privacy" [href]="'privacy.page' | translate" target="_blank" rel="noopener">{{

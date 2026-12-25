@@ -1,0 +1,52 @@
+@if (showsAll()) {
+  <h2 mat-dialog-title id="news-title">{{ 'news.all' | translate }}</h2>
+  <mat-dialog-content>
+    <div class="beasts">
+      @for (item of releases; track item.version) {
+        <button (click)="choose(item)">
+          <img [src]="picture(item)" alt="" />
+          <strong>{{ item.beast.name }}</strong>
+          {{ version(item) }}
+        </button>
+      }
+    </div>
+  </mat-dialog-content>
+} @else {
+  <div
+    class="hero"
+    [style.background]="release().beast.background"
+    [style.--accent]="release().beast.accent"
+  >
+    <h2 id="news-title">
+      <small>{{ date() ?? ('news.title' | translate) }}</small>
+      <strong>{{ version(release()) }}</strong>
+      <span>{{ release().beast.name }}</span>
+    </h2>
+    <img [src]="picture(release())" alt="" />
+  </div>
+  <mat-dialog-content>
+    @if (news().features.length) {
+      <ul>
+        @for (feature of news().features; track $index) {
+          <li>
+            <h3>{{ feature.title }}</h3>
+            {{ feature.text }}
+          </li>
+        }
+      </ul>
+    } @else {
+      <h3>{{ 'news.fixed' | translate }}</h3>
+      <ul class="fixes">
+        @for (fix of news().fixes; track $index) {
+          <li>{{ fix }}</li>
+        }
+      </ul>
+    }
+  </mat-dialog-content>
+}
+<mat-dialog-actions align="end">
+  @if (!showsAll() && releases.length > 1) {
+    <button matButton (click)="showsAll.set(true)">{{ 'news.all' | translate }}</button>
+  }
+  <button matButton="filled" mat-dialog-close>{{ 'news.done' | translate }}</button>
+</mat-dialog-actions>

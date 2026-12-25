@@ -36,6 +36,8 @@ import { NAME_MAX_LENGTH } from '../../core/net/roster';
 import { Settings } from '../../core/settings';
 import { DirectLinks } from '../direct-links/direct-links';
 import { Logo } from '../logo/logo';
+import { News } from '../news/news';
+import { NewsCard } from '../news/news-card';
 import { RecordingSetupLauncher } from '../recording-setup/recording-setup-launcher';
 
 type JoinError = { key: string; params?: Record<string, string> };
@@ -54,6 +56,7 @@ type JoinError = { key: string; params?: Record<string, string> };
     TranslatePipe,
     Logo,
     DirectLinks,
+    NewsCard,
   ],
   templateUrl: './lobby.html',
   styleUrl: './lobby.scss',
@@ -74,6 +77,7 @@ export class Lobby {
   protected readonly hasPrivacyPages = HAS_PRIVACY_PAGES;
   protected readonly rendezvous = RENDEZVOUS;
   protected readonly setup = inject(RecordingSetupLauncher);
+  protected readonly news = inject(News);
 
   constructor() {
     // A reload inside a call lands here with the same link; go straight back in.
@@ -100,11 +104,14 @@ export class Lobby {
     if (!room || this.joining() || this.setup.isOpen()) return;
     const invite = { room, password: this.password(), via: this.via() };
     const { testTone } = this.link();
+    const resume = lastRoom(invite);
     this.error.set(null);
     try {
-      await this.room.join(invite, testTone, lastRoom(invite));
+      await this.room.join(invite, testTone, resume);
       // Whoever joined has seen the setup hint here; it is not pushed on them later.
       this.settings.setupOffered.set(true);
+      // After a reload the lobby is gone too fast to have read anything.
+      if (!resume) this.news.markSeen();
       history.replaceState(null, '', `#${inviteHash(invite)}${testTone ? '&tone=1' : ''}`);
     } catch (error) {
       this.error.set(joinError(error));

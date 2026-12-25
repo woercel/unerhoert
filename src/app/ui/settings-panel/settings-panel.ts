@@ -34,9 +34,12 @@ import { I18n, Language } from '../../core/i18n/language';
 import { formatRelayStatus, takeRelayStatus } from '../../core/net/relay-sockets';
 import { RoomService } from '../../core/net/room';
 import { NAME_MAX_LENGTH } from '../../core/net/roster';
+import { BUILD_INFO } from '../../core/release/build-info';
+import { CURRENT_RELEASE, beastPicture, shortVersion } from '../../core/release/releases';
 import { BITRATES, Settings, ThemeMode } from '../../core/settings';
 import { Feedback } from '../feedback';
 import { LevelMeter } from '../level-meter/level-meter';
+import { News } from '../news/news';
 import { RecordingSetupLauncher } from '../recording-setup/recording-setup-launcher';
 
 type Tab = 'sound' | 'me' | 'app';
@@ -72,6 +75,8 @@ export class SettingsPanel {
   private readonly feedback = inject(Feedback);
   protected readonly i18n = inject(I18n);
   private readonly setup = inject(RecordingSetupLauncher);
+  private readonly build = inject(BUILD_INFO);
+  protected readonly news = inject(News);
 
   protected readonly tabs: { id: Tab; icon: string }[] = [
     { id: 'sound', icon: 'graphic_eq' },
@@ -100,6 +105,9 @@ export class SettingsPanel {
 
   protected readonly joined = computed(() => this.room.status() !== 'idle');
   protected readonly nameMaxLength = NAME_MAX_LENGTH;
+  protected readonly release = CURRENT_RELEASE;
+  protected readonly version = shortVersion(CURRENT_RELEASE);
+  protected readonly picture = beastPicture(CURRENT_RELEASE);
   protected readonly hasPrivacyPages = HAS_PRIVACY_PAGES;
   protected readonly micVolumeMax = MIC_VOLUME_MAX;
   protected readonly outputVolumeMax = OUTPUT_VOLUME_MAX;
@@ -146,6 +154,7 @@ export class SettingsPanel {
     const offset = this.room.clockOffset();
     return formatLog(flushLog(), [
       `Unerhört log, exported ${new Date().toString()}`,
+      `Version: ${CURRENT_RELEASE.version}, commit ${this.build?.commit ?? 'unknown'}`,
       `Page: ${location.origin}${location.pathname}`,
       `Browser: ${navigator.userAgent}`,
       `Time zone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}`,

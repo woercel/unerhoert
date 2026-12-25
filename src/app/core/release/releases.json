@@ -1,0 +1,45 @@
+[
+  {
+    "version": "1.0.0",
+    "date": "2026-12-23",
+    "beast": { "name": "Alphabestie", "background": "#0c1511", "accent": "#00e472" },
+    "news": {
+      "de": {
+        "summary": "Der erste Auftritt als Unerhört",
+        "features": [
+          {
+            "title": "Ein Name",
+            "text": "Aus P2P Voice wird Unerhört, mit neuem Logo und eigener Adresse."
+          },
+          {
+            "title": "Links mit Bild",
+            "text": "Wer einen Link zur App teilt, schickt jetzt auch eine Vorschau mit."
+          },
+          {
+            "title": "Offener Quelltext",
+            "text": "Der Code steht unter der MIT-Lizenz auf GitHub."
+          }
+        ],
+        "fixes": []
+      },
+      "en": {
+        "summary": "The first appearance as Unerhört",
+        "features": [
+          {
+            "title": "A name",
+            "text": "P2P Voice is now Unerhört, with a new logo and its own address."
+          },
+          {
+            "title": "Links with a picture",
+            "text": "Whoever shares a link to the app now sends a preview along."
+          },
+          {
+            "title": "Open source",
+            "text": "The code is on GitHub under the MIT license."
+          }
+        ],
+        "fixes": []
+      }
+    }
+  }
+]

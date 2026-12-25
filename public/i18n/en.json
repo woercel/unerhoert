@@ -71,7 +71,11 @@
     "nobody": "Nobody is in your channel right now.",
     "buffer": "buffer {{value}}",
     "freezes": "freezes: {{value}}",
-    "dropped": "dropped: {{value}}"
+    "dropped": "dropped: {{value}}",
+    "ahead": {
+      "one": "1 commit ahead",
+      "many": "{{count}} commits ahead"
+    }
   },
   "call": {
     "copied": "Invite link copied",
@@ -195,6 +199,15 @@
     "rendezvousHint": "Used to find each other; audio still flows directly. Everyone needs the same one; it is part of the invite link.",
     "open": "Open room",
     "join": "Join"
+  },
+  "news": {
+    "card": "New: {{version}} “{{beast}}”",
+    "hide": "Hide",
+    "title": "New in Unerhört",
+    "all": "All beasts",
+    "done": "Got it",
+    "fixed": "Fixed",
+    "show": "What's new?"
   },
   "quality": {
     "max": "{{kbps}} kbit/s – maximum",

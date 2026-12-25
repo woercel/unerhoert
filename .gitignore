@@ -41,6 +41,9 @@ __screenshots__/
 
 .claude/
 
+# News of the next release until npm run release takes them
+/release-draft.json
+
 # System files
 .DS_Store
 Thumbs.db

@@ -5,6 +5,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n/language';
 import { RoomService } from '../../core/net/room';
+import { BUILD_INFO } from '../../core/release/build-info';
+import { CURRENT_RELEASE, beastPicture } from '../../core/release/releases';
 import { Settings } from '../../core/settings';
 import { chartTop } from './chart-bars';
 import { rate } from './format';
@@ -32,6 +34,9 @@ export class TechCard {
   protected readonly i18n = inject(I18n);
   protected readonly settings = inject(Settings);
   private readonly room = inject(RoomService);
+  protected readonly build = inject(BUILD_INFO);
+  protected readonly release = CURRENT_RELEASE;
+  protected readonly picture = beastPicture(CURRENT_RELEASE);
   protected readonly id = TECH_CARD_ID;
   protected readonly columns = TECH_COLUMNS;
   protected readonly self = SELF;
@@ -41,6 +46,13 @@ export class TechCard {
   protected readonly received = computed(() => rate(this.i18n.language(), this.now().in));
   protected readonly sent = computed(() => rate(this.i18n.language(), this.now().out));
   protected readonly top = computed(() => rate(this.i18n.language(), chartTop(this.traffic())));
+
+  protected readonly buildTime = computed(() =>
+    new Intl.DateTimeFormat(this.i18n.language(), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(this.build?.time),
+  );
 
   /** Only our channel: hardly anything is sent to people elsewhere, as nobody hears it. */
   protected readonly rows = computed(() => {

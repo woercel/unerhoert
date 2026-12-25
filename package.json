@@ -9,7 +9,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test --watch=false",
-    "format": "prettier --write \"src/**/*.{ts,html,scss,json}\""
+    "format": "prettier --write \"src/**/*.{ts,html,scss,json}\" \"tools/**/*.mjs\"",
+    "release": "node tools/release/release.mjs"
   },
   "private": true,
   "packageManager": "npm@11.20.0",

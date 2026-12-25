@@ -1,0 +1,44 @@
+:host {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--mat-sys-corner-large);
+  background: var(--mat-sys-surface-container);
+  text-align: left;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-high);
+  }
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 0 10px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  text-align: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+img {
+  flex: none;
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+strong {
+  display: block;
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface);
+}

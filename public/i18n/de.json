@@ -71,7 +71,11 @@
     "nobody": "Gerade ist niemand mit dir im Kanal.",
     "buffer": "Puffer {{value}}",
     "freezes": "Ruckler: {{value}}",
-    "dropped": "verworfen: {{value}}"
+    "dropped": "verworfen: {{value}}",
+    "ahead": {
+      "one": "1 Commit weiter",
+      "many": "{{count}} Commits weiter"
+    }
   },
   "call": {
     "copied": "Einladungslink kopiert",
@@ -195,6 +199,15 @@
     "rendezvousHint": "Darüber findet ihr euch, das Audio läuft trotzdem direkt. Alle brauchen denselben, er steckt im Einladungslink.",
     "open": "Raum öffnen",
     "join": "Beitreten"
+  },
+  "news": {
+    "card": "Neu: {{version}} „{{beast}}“",
+    "hide": "Ausblenden",
+    "title": "Neu in Unerhört",
+    "all": "Alle Bestien",
+    "done": "Alles klar",
+    "fixed": "Behoben",
+    "show": "Was ist neu?"
   },
   "quality": {
     "max": "{{kbps}} kbit/s – Maximum",

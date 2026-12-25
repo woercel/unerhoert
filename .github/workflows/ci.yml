@@ -16,7 +16,10 @@ jobs:
     permissions:
       contents: read
     steps:
+      # The build tells how many commits it is ahead of the last release.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
@@ -39,6 +42,9 @@ jobs:
           npm run build -- --base-href ./ --configuration production,live
           cd dist/unerhoert/browser
           test -s datenschutz.html && test -s privacy.html && test -s legal.css
+
+      - name: Note the commit
+        run: node tools/build-info.mjs dist/unerhoert/browser/index.html
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'

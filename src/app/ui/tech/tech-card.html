@@ -60,3 +60,17 @@
 } @else {
   <p>{{ 'tech.nobody' | translate }}</p>
 }
+
+<footer>
+  <img [src]="picture" alt="" width="24" height="24" />
+  <strong>{{ release.version }} {{ release.beast.name }}</strong>
+  @if (build) {
+    @if (build.ahead === 1) {
+      <span>{{ 'tech.ahead.one' | translate }}</span>
+    } @else if (build.ahead > 1) {
+      <span>{{ 'tech.ahead.many' | translate: { count: build.ahead } }}</span>
+    }
+    <code>{{ build.commit }}</code>
+    <span>{{ buildTime() }}</span>
+  }
+</footer>

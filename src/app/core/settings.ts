@@ -30,6 +30,11 @@ export class Settings {
   readonly micVolume = persisted('micVolume', 100);
   /** The recording setup was offered once after joining; it is not offered again unasked. */
   readonly setupOffered = persisted('setupOffered', false);
+  /**
+   * The last release whose news were shown or do not have to be. Whoever has nothing stored was here
+   * before there were news to show, that was in 1.0.
+   */
+  readonly seenNews = persisted('seenNews', '1.0.0');
   readonly muteKey = persisted<KeyBinding>('muteKey', DEFAULT_MUTE_KEY);
   /** The most the shorter side of a shared screen is sent with, in pixels. */
   readonly screenHeight = persisted<ScreenHeight>('screenHeight', 1080);

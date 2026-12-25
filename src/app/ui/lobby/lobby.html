@@ -33,6 +33,10 @@
   <p class="error" role="alert">{{ error.key | translate: error.params }}</p>
 }
 
+@if (news.unseen()) {
+  <app-news-card />
+}
+
 <!-- Only for newcomers; everyone else finds the setup in the settings. -->
 @if (!settings.setupOffered()) {
   <div class="setup">

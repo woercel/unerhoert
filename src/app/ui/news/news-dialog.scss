@@ -1,0 +1,124 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+
+// As dark as the picture in both themes, so that it has no edge.
+.hero {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  overflow: hidden;
+  border-radius: var(--mat-sys-corner-extra-large) var(--mat-sys-corner-extra-large) 0 0;
+  color: #fff;
+
+  h2 {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0 0 20px 24px;
+    font: var(--mat-sys-title-medium);
+  }
+
+  small {
+    font: var(--mat-sys-body-medium);
+    color: rgb(255 255 255 / 80%);
+  }
+
+  strong {
+    font:
+      700 60px/1.05 Roboto,
+      sans-serif;
+    letter-spacing: -0.03em;
+  }
+
+  span {
+    color: var(--accent);
+  }
+
+  img {
+    display: block;
+    width: min(210px, 52%);
+    height: auto;
+  }
+}
+
+// A phone in landscape needs the height for the news.
+@media (max-height: 560px) {
+  .hero {
+    strong {
+      font-size: 40px;
+    }
+
+    img {
+      width: 116px;
+    }
+  }
+}
+
+mat-dialog-content {
+  min-height: 0; // It scrolls, so that the buttons stay in sight.
+
+  // Material leaves out the space above the content only after its own title.
+  .hero + & {
+    padding-top: 20px;
+  }
+}
+
+ul {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--mat-sys-body-medium);
+
+  &.fixes {
+    gap: 6px;
+    padding-left: 18px;
+    list-style: disc;
+  }
+}
+
+h3 {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-surface);
+}
+
+.beasts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 16px 12px;
+
+  button {
+    padding: 0;
+    border: 0;
+    border-radius: var(--mat-sys-corner-large);
+    background: none;
+    color: inherit;
+    font: var(--mat-sys-body-small);
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 4px;
+    }
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    border-radius: var(--mat-sys-corner-large);
+  }
+
+  strong {
+    display: block;
+    margin-top: 6px;
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface);
+  }
+}
