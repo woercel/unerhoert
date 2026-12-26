@@ -1,50 +1,44 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   effect,
   inject,
   input,
-  signal,
+  linkedSignal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
-import { MatSliderModule } from '@angular/material/slider';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
-import { PEER_VOLUME_MAX } from '../../../core/audio/levels';
-import { routeLabel } from '../../../core/i18n/labels';
 import { I18n } from '../../../core/i18n/language';
 import { Peer, RoomService } from '../../../core/net/room';
-import { PeerStats } from '../../../core/net/peer-stats';
 import { ScreenShare } from '../../../core/screen/screen-share';
-import { Feedback } from '../../feedback';
 import { ChannelView } from '../channel-view';
 import { MemberRow } from '../member-row/member-row';
-import { Moving, NEW_CHANNEL } from '../moving/moving';
+import { PersonBar } from '../person-bar/person-bar';
 
+/** Someone else in a channel. Their row turns into a bar with what can be done with them. */
 @Component({
   selector: 'app-peer-tile',
   imports: [
-    FormsModule,
     MatButtonModule,
     MatIconModule,
-    MatMenuModule,
-    MatSliderModule,
     MatTooltipModule,
+    NgTemplateOutlet,
     TranslatePipe,
     MemberRow,
+    PersonBar,
   ],
   templateUrl: './peer-tile.html',
   styleUrl: './peer-tile.scss',
+  host: { '[class.open]': 'open()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PeerTile {
@@ -55,23 +49,16 @@ export class PeerTile {
 
   private readonly room = inject(RoomService);
   private readonly i18n = inject(I18n);
-  private readonly feedback = inject(Feedback);
   private readonly screen = inject(ScreenShare);
-  private readonly moving = inject(Moving);
-  private readonly injector = inject(Injector);
-  private readonly content = viewChild<ElementRef<HTMLElement>>('content');
-  private readonly trigger = viewChild(MatMenuTrigger);
-  protected readonly newChannel = NEW_CHANNEL;
-  /**
-   * Set while the menu shows where they can be moved: the height it had before. An open menu is not
-   * placed anew, so a longer list could end up outside the window.
-   */
-  protected readonly choosing = signal<number | null>(null);
-  protected readonly destinations = computed(() => {
-    const id = this.peer().id;
-    return this.channels().filter(({ members }) => !members.some((peer) => peer.id === id));
-  });
-  protected readonly volumeMax = PEER_VOLUME_MAX;
+  private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly trigger = viewChild('trigger', { read: ElementRef<HTMLElement> });
+
+  private readonly whereabouts = computed(() =>
+    this.peer().connecting ? 'connecting' : this.away() ? 'away' : 'here',
+  );
+  /** Their row shows the bar. Closes once they or we change the channel, or the connection drops. */
+  protected readonly open = linkedSignal({ source: this.whereabouts, computation: () => false });
   protected readonly watching = computed(() => this.screen.watched() === this.peer().id);
   protected readonly speaking = computed(() => this.room.speakingPeers().has(this.peer().id));
 
@@ -82,6 +69,10 @@ export class PeerTile {
       if (this.away() || this.peer().connecting) untracked(() => this.room.setSpeaking(id, false));
     });
     inject(DestroyRef).onDestroy(() => this.room.setSpeaking(this.peer().id, false));
+
+    effect((onCleanup) => {
+      if (this.open()) onCleanup(this.closeFromOutside());
+    });
   }
 
   protected reportSpeaking(speaking: boolean): void {
@@ -95,61 +86,55 @@ export class PeerTile {
 
   protected readonly name = computed(() => this.peer().name ?? this.i18n.text('peer.connecting'));
 
-  protected readonly details = computed(() => describeStats(this.i18n, this.peer().stats));
-
-  protected setVolume(volume: number): void {
-    this.room.setVolume(this.peer().id, volume);
-  }
-
   protected toggleWatching(): void {
     if (this.watching()) this.screen.stopWatching();
     else this.screen.watch(this.peer().id);
   }
 
-  protected requestSetup(): void {
-    this.room.requestSetup(this.peer().id);
-    this.feedback.tell('setup.asked', { name: this.name() });
+  protected close(): void {
+    // What has the focus goes away with the bar.
+    const focused = this.host.contains(this.document.activeElement);
+    this.open.set(false);
+    if (focused) this.trigger()?.nativeElement.focus();
   }
 
-  /** The menu would take keys for itself that the slider and the buttons need. */
-  protected onMenuKey(event: KeyboardEvent): void {
-    if (event.key !== 'Escape') event.stopPropagation();
+  /** A click on their row closes the open bar. Otherwise the channel card takes it for joining. */
+  protected closeInstead(event: Event): void {
+    if (!this.open()) return;
+    event.stopPropagation();
+    this.close();
   }
 
-  protected chooseDestination(): void {
-    this.choosing.set(this.content()?.nativeElement.offsetHeight ?? null);
-    // The button that had the focus is gone.
-    this.focusMenu();
-  }
+  /** Listens for whatever closes the bar without touching it. Returns how to stop that. */
+  private closeFromOutside(): () => void {
+    const listening = new AbortController();
+    const { signal } = listening;
+    const outside = (event: Event) => !this.host.contains(event.target as Node);
 
-  /** From here Tab reaches what is in the menu. */
-  protected focusMenu(): void {
-    afterNextRender(() => this.content()?.nativeElement.focus(), { injector: this.injector });
-  }
+    const onClick = (event: Event) => {
+      if (!outside(event)) return;
+      this.open.set(false);
+      // A click beside it only closes it. A channel card there would take it for joining.
+      const hit = (event.target as Element).closest('button, a, input, app-channel-card');
+      if (hit?.localName === 'app-channel-card') event.stopPropagation();
+    };
+    this.document.addEventListener('click', onClick, { capture: true, signal });
 
-  protected moveTo(channel: string): void {
-    this.trigger()?.closeMenu();
-    this.moving.move(this.peer().id, channel);
-  }
+    // Left with the keyboard. A click moves the focus as well, but is dealt with above.
+    const onFocus = (event: Event) => {
+      if (outside(event) && (event.target as Element).matches(':focus-visible')) {
+        this.open.set(false);
+      }
+    };
+    this.document.addEventListener('focusin', onFocus, { signal });
 
-  protected async kick(): Promise<void> {
-    this.trigger()?.closeMenu();
-    const id = this.peer().id;
-    const question = { title: 'kick.title', message: 'kick.message', confirm: 'kick.confirm' };
-    if (await this.feedback.confirm(question, { name: this.name() })) this.room.kick(id);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      this.open.set(false);
+      this.trigger()?.nativeElement.focus();
+    };
+    this.document.addEventListener('keydown', onKey, { signal });
+    return () => listening.abort();
   }
-}
-
-function describeStats(i18n: I18n, stats: PeerStats | null): string[] {
-  if (!stats) return [];
-  const parts: string[] = [];
-  if (stats.inKbps !== null) parts.push(`↓ ${stats.inKbps} kbit/s`);
-  if (stats.outKbps !== null) parts.push(`↑ ${stats.outKbps} kbit/s`);
-  if (stats.rttMs !== null) parts.push(`${stats.rttMs} ms`);
-  if (stats.lossPercent !== null) {
-    const loss = stats.lossPercent.toLocaleString(i18n.language(), { maximumFractionDigits: 1 });
-    parts.push(i18n.text('stats.loss', { loss }));
-  }
-  if (stats.route) parts.push(routeLabel(i18n, stats.route));
-  return parts;
 }

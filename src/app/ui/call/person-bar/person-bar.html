@@ -1,0 +1,87 @@
+@if (choosing()) {
+  @if (!away()) {
+    <button
+      #back
+      matIconButton
+      (click)="choose(false)"
+      [matTooltip]="'move.cancel' | translate"
+      [attr.aria-label]="'move.cancel' | translate"
+    >
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+  }
+  <div
+    class="destinations"
+    role="group"
+    [attr.aria-label]="'move.choose' | translate: { name: name() }"
+    (wheel)="scrollAcross($event)"
+  >
+    @for (channel of destinations(); track channel.id) {
+      <button class="destination" (click)="moveTo(channel.id)">{{ channel.name }}</button>
+    }
+    <button
+      class="destination new"
+      (click)="moveTo(newChannel)"
+      [matTooltip]="'move.newChannel' | translate"
+      [attr.aria-label]="'move.newChannel' | translate"
+    >
+      <mat-icon>add</mat-icon>
+    </button>
+  </div>
+} @else {
+  <button
+    matIconButton
+    (click)="room.toggleSilence(peer().id)"
+    [matTooltip]="silenceLabel()"
+    [attr.aria-label]="silenceLabel()"
+  >
+    <mat-icon>{{ peer().volume === 0 ? 'volume_off' : 'volume_up' }}</mat-icon>
+  </button>
+  <div class="volume">
+    <input
+      type="range"
+      min="0"
+      [max]="volumeMax"
+      step="5"
+      [value]="peer().volume"
+      [attr.aria-label]="'peer.volume' | translate: { name: name() }"
+      [attr.aria-valuetext]="peer().volume + ' %'"
+      (pointerdown)="pull(true)"
+      (keydown)="pull(false)"
+      (input)="setVolume(slider)"
+      (change)="room.settleVolume(peer().id)"
+      #slider
+    />
+    <!-- The same text twice, so that it stays readable where the filled part ends within it. -->
+    <div class="track" aria-hidden="true">
+      {{ peer().volume }} %
+      <div class="filled" [style.clip-path]="unfilled()">{{ peer().volume }} %</div>
+    </div>
+  </div>
+  <button
+    #move
+    matIconButton
+    (click)="choose(true)"
+    [matTooltip]="'move.to' | translate"
+    [attr.aria-label]="'move.to' | translate"
+  >
+    <mat-icon>move_down</mat-icon>
+  </button>
+  <button
+    matIconButton
+    (click)="requestSetup()"
+    [matTooltip]="'setup.ask' | translate"
+    [attr.aria-label]="'setup.ask' | translate"
+  >
+    <mat-icon>auto_fix_high</mat-icon>
+  </button>
+  <button
+    matIconButton
+    class="kick"
+    (click)="kick()"
+    [matTooltip]="'kick.action' | translate"
+    [attr.aria-label]="'kick.action' | translate"
+  >
+    <mat-icon>person_remove</mat-icon>
+  </button>
+}

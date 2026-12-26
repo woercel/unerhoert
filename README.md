@@ -40,8 +40,8 @@ It is worth the minute.
 - A lobby and any number of channels. You only hear the people in your own channel.
 - A text chat in each channel, for links and for those who cannot talk. It reaches whoever is in the
   channel at that moment and is stored nowhere.
-- Drag people to another channel, or move them with their menu. They are told who moved them and can
-  go back with one click.
+- Drag people to another channel, or click them and pick one. They are told who moved them and can go
+  back with one click.
 - Everyone has the same rights: anyone can create, rename and delete channels, move people or remove
   someone from the room. Whoever was removed can come back with the link.
 - A reload takes you back to the same room and channel, muted if you were muted before

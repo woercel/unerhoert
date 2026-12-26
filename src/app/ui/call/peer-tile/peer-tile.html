@@ -6,38 +6,49 @@
     [note]="'peer.connectingShort' | translate"
   />
 } @else if (away()) {
-  <app-member-row class="with-more" [name]="name()" [muted]="peer().muted" [away]="true" />
   <!-- The card itself would take a click and Enter or Space for joining the channel. -->
   <button
+    #trigger
     matIconButton
     class="more"
     data-no-drag
-    [matMenuTriggerFor]="menu"
-    (menuOpened)="focusMenu()"
-    (click)="$event.stopPropagation()"
+    [attr.aria-expanded]="open()"
+    (click)="$event.stopPropagation(); open.set(!open())"
     (keydown.enter)="$event.stopPropagation()"
     (keydown.space)="$event.stopPropagation()"
     [matTooltip]="'move.choose' | translate: { name: name() }"
     [attr.aria-label]="'move.choose' | translate: { name: name() }"
   >
-    <mat-icon>more_vert</mat-icon>
+    <mat-icon>{{ open() ? 'close' : 'more_vert' }}</mat-icon>
   </button>
+  <app-member-row
+    class="with-more"
+    [name]="name()"
+    [muted]="peer().muted"
+    [away]="!open()"
+    [withBar]="open()"
+    (click)="closeInstead($event)"
+  >
+    <ng-container [ngTemplateOutlet]="bar" />
+  </app-member-row>
 } @else {
   <button
+    #trigger
     class="trigger"
-    [matMenuTriggerFor]="menu"
-    (menuOpened)="focusMenu()"
     [attr.aria-label]="name()"
-    (click)="$event.stopPropagation(); choosing.set(null)"
+    [attr.aria-expanded]="open()"
+    (click)="open.set(!open())"
   ></button>
   <app-member-row
     [name]="name()"
     [muted]="peer().muted"
     [speaking]="speaking()"
     [analyser]="analyser()"
+    [withBar]="open()"
     (levelSpeaking)="reportSpeaking($event)"
   >
-    @if (peer().sharing) {
+    <ng-container [ngTemplateOutlet]="bar" />
+    @if (peer().sharing && !open()) {
       <button
         class="watch"
         data-no-drag
@@ -53,55 +64,14 @@
   </app-member-row>
 }
 
-<mat-menu #menu="matMenu" class="peer-menu" [xPosition]="away() ? 'before' : 'after'">
-  <div
-    #content
-    class="menu"
-    [style.max-height.px]="choosing()"
-    role="group"
-    tabindex="-1"
-    [attr.aria-label]="name()"
-    (click)="$event.stopPropagation()"
-    (keydown)="onMenuKey($event)"
-  >
-    <div class="menu-name">{{ name() }}</div>
-    @if (away() || choosing()) {
-      <div class="stats">{{ 'move.to' | translate }}</div>
-      <div class="destinations">
-        @for (channel of destinations(); track channel.id) {
-          <button matButton class="action" (click)="moveTo(channel.id)">
-            <mat-icon>group</mat-icon>
-            <span class="channel">{{ channel.name }}</span>
-          </button>
-        }
-        <button matButton class="action" (click)="moveTo(newChannel)">
-          <mat-icon>add</mat-icon>
-          {{ 'call.newGroup' | translate }}
-        </button>
-      </div>
-    } @else {
-      @if (details().length) {
-        <div class="stats">{{ details().join(' · ') }}</div>
-      }
-      <div class="volume">
-        <mat-icon>{{ peer().volume === 0 ? 'volume_off' : 'volume_up' }}</mat-icon>
-        <mat-slider min="0" [max]="volumeMax" step="5">
-          <input matSliderThumb [ngModel]="peer().volume" (ngModelChange)="setVolume($event)" />
-        </mat-slider>
-        <span class="value">{{ peer().volume }} %</span>
-      </div>
-      <button matButton class="action" (click)="chooseDestination()">
-        <mat-icon>move_down</mat-icon>
-        {{ 'move.to' | translate }}
-      </button>
-      <button matButton class="action" (click)="requestSetup()">
-        <mat-icon>auto_fix_high</mat-icon>
-        {{ 'setup.ask' | translate }}
-      </button>
-      <button matButton class="action kick" (click)="kick()">
-        <mat-icon>person_remove</mat-icon>
-        {{ 'kick.action' | translate }}
-      </button>
-    }
-  </div>
-</mat-menu>
+<ng-template #bar>
+  @if (open()) {
+    <app-person-bar
+      [peer]="peer()"
+      [name]="name()"
+      [channels]="channels()"
+      [away]="away()"
+      (done)="close()"
+    />
+  }
+</ng-template>

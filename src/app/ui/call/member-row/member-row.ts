@@ -40,6 +40,7 @@ import { LevelMeter } from '../../level-meter/level-meter';
   host: {
     '[class.speaking]': 'speaking() && !away()',
     '[class.away]': 'away()',
+    '[class.with-bar]': 'withBar()',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -51,6 +52,8 @@ export class MemberRow {
   readonly self = input(false);
   /** A short remark after the name, such as that the connection is still being set up. */
   readonly note = input<string | null>(null);
+  /** What is passed in takes the place of the meter, and of the name where it is narrow. */
+  readonly withBar = input(false);
   readonly analyser = input<AnalyserNode | null>(null);
   readonly belowDb = input<number | null>(null);
   readonly levelSpeaking = output<boolean>();

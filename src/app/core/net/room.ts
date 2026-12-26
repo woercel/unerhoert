@@ -91,6 +91,8 @@ type PeerRuntime = {
   introduced?: boolean;
   /** Their name is only the stand-in everyone without a name goes by. */
   anonymous?: boolean;
+  /** How loud they were when last set to anything above 0, for hearing them again. */
+  volumeBefore?: number;
   /** New to the room; chimes once their info tells whether they are in our channel. */
   arriving?: boolean;
 };
@@ -114,7 +116,7 @@ export class RoomService {
   /** Peers that said goodbye; their connection closing is a real leave, not a drop. */
   private readonly departing = new Set<string>();
   /** A reloaded page comes back under a new peer id; its volume follows the name. */
-  private readonly volumeByName = new Map<string, number>();
+  private readonly volumeByName = new Map<string, { volume: number; before?: number }>();
   private readonly runtime = new Map<string, PeerRuntime>();
   private statsTimer: ReturnType<typeof setInterval> | undefined;
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -452,8 +454,27 @@ export class RoomService {
 
   setVolume(peerId: string, volume: number): void {
     this.patchPeer(peerId, { volume });
-    const name = this.peers().get(peerId)?.name;
-    if (name && !this.runtimeFor(peerId).anonymous) this.volumeByName.set(name, volume);
+    this.keepVolume(peerId);
+  }
+
+  /** The volume stays as it is now, rather than being on its way while the slider is pulled. */
+  settleVolume(peerId: string): void {
+    const volume = this.peers().get(peerId)?.volume;
+    if (volume) this.runtimeFor(peerId).volumeBefore = volume;
+    this.keepVolume(peerId);
+  }
+
+  private keepVolume(peerId: string): void {
+    const peer = this.peers().get(peerId);
+    const { anonymous, volumeBefore: before } = this.runtimeFor(peerId);
+    if (peer?.name && !anonymous) this.volumeByName.set(peer.name, { volume: peer.volume, before });
+  }
+
+  /** Stops hearing them, or hears them again as before. The others are not affected. */
+  toggleSilence(peerId: string): void {
+    this.settleVolume(peerId);
+    const silent = this.peers().get(peerId)?.volume === 0;
+    this.setVolume(peerId, silent ? (this.runtimeFor(peerId).volumeBefore ?? 100) : 0);
   }
 
   /** Asks a peer to run the recording setup. Older versions just ignore it. */
@@ -608,8 +629,11 @@ export class RoomService {
     if (firstInfo && name) {
       const twin = lostTwin(this.expected(), name);
       if (twin && twin.id !== peerId) this.forgetExpected(twin.id);
-      const volume = info.anonymous ? undefined : this.volumeByName.get(name);
-      if (volume !== undefined) patch.volume = volume;
+      const kept = info.anonymous ? undefined : this.volumeByName.get(name);
+      if (kept) {
+        patch.volume = kept.volume;
+        runtime.volumeBefore = kept.before;
+      }
     }
     this.patchPeer(peerId, patch);
     if (firstInfo && runtime.arriving && this.inOwnChannel(channel)) {

@@ -12,7 +12,7 @@
   border: 0;
   border-radius: var(--row-radius, var(--mat-sys-corner-medium));
   background: none;
-  /* A click opens the menu, but the mouse can also drag them away. */
+  /* A click opens their bar, but the mouse can also drag them away. */
   cursor: grab;
 
   & + app-member-row {
@@ -27,6 +27,10 @@
     outline: 2px solid var(--mat-sys-primary);
     outline-offset: 2px;
   }
+}
+
+:host(.open) app-member-row:not(.speaking) {
+  background: var(--mat-sys-surface-container-highest);
 }
 
 @media (hover: hover) {
@@ -65,8 +69,9 @@
 
 .more {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -140,71 +145,4 @@
       display: none;
     }
   }
-}
-
-.menu {
-  box-sizing: border-box;
-  width: 280px;
-  padding: 8px 16px;
-  outline: none;
-  display: flex;
-  flex-direction: column;
-}
-
-.menu-name {
-  font: var(--mat-sys-title-small);
-}
-
-.stats {
-  margin-top: 2px;
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-  font-variant-numeric: tabular-nums;
-}
-
-.volume {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-  color: var(--mat-sys-on-surface-variant);
-
-  mat-slider {
-    flex: 1;
-  }
-
-  .value {
-    width: 44px;
-    text-align: right;
-    font: var(--mat-sys-label-medium);
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.action {
-  width: calc(100% + 24px);
-  margin: 4px -12px 0;
-  justify-content: flex-start;
-}
-
-.destinations {
-  flex: 0 1 auto;
-  box-sizing: border-box;
-  max-height: 232px;
-  margin: 0 -16px;
-  /* The buttons reach a little beyond their height, for fingers. */
-  padding: 4px 16px;
-  overflow: hidden auto;
-  scrollbar-width: thin;
-}
-
-.channel {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kick {
-  --mat-button-text-label-text-color: var(--mat-sys-error);
-  --mat-button-text-state-layer-color: var(--mat-sys-error);
 }

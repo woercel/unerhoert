@@ -72,3 +72,30 @@
     font-size: 20px;
   }
 }
+
+/* The meter goes on measuring: it is what tells that someone speaks. */
+:host(.with-bar) {
+  .meter,
+  .status {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .name {
+    flex: none;
+    max-width: 30%;
+  }
+}
+
+/* As wide as the tile of the person. */
+@container (max-width: 480px) {
+  :host(.with-bar) .name {
+    display: none;
+  }
+}
+
+@container (max-width: 270px) {
+  :host(.with-bar) .avatar {
+    display: none;
+  }
+}

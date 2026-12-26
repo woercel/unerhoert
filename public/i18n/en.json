@@ -39,10 +39,12 @@
   "peer": {
     "anonymous": "Anonymous",
     "connecting": "Connecting…",
-    "connectingShort": "connecting…"
+    "connectingShort": "connecting…",
+    "volume": "Volume of {{name}}",
+    "silence": "Mute for me only",
+    "unsilence": "Hear again"
   },
   "stats": {
-    "loss": "{{loss}} % loss",
     "relay": "via relay",
     "direct": "direct",
     "directIpv6": "direct (IPv6)"
@@ -108,7 +110,8 @@
     "newChannel": "Into a new channel",
     "moved": "{{name}} moved you to {{channel}}",
     "movedToLobby": "{{name}} moved you to the lobby",
-    "back": "Go back"
+    "back": "Go back",
+    "cancel": "Do not move"
   },
   "switchRoom": {
     "title": "Switch to “{{name}}”?",

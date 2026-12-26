@@ -6,7 +6,7 @@ const DRAG_DISTANCE_PX = 6;
 
 /**
  * Lets the mouse drag a person to another channel. Fingers scroll instead; for them and for the
- * keyboard there is a menu.
+ * keyboard there is the bar in the row.
  */
 @Directive({
   selector: '[appDragPerson]',

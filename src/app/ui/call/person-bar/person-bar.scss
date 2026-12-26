@@ -1,0 +1,144 @@
+:host {
+  --mat-icon-button-state-layer-size: 44px;
+  --mat-icon-button-icon-color: var(--mat-sys-on-surface);
+  --field: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-bright));
+
+  /* Above the button that covers the row. */
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  /* The buttons bring their own space. */
+  margin: 0 -6px 0 -8px;
+  pointer-events: auto;
+}
+
+[matIconButton] {
+  flex: none;
+  padding: 10px;
+}
+
+.kick {
+  --mat-icon-button-icon-color: var(--mat-sys-error);
+}
+
+.volume {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  margin-right: 4px;
+
+  input {
+    position: absolute;
+    /* A finger gets the full height of the row. */
+    inset: -8px 0;
+    z-index: 1;
+    width: 100%;
+    height: 52px;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+
+  input:focus-visible + .track {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.track,
+.filled {
+  border-radius: 18px;
+  font: var(--mat-sys-label-large);
+  font-variant-numeric: tabular-nums;
+  line-height: 36px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.track {
+  position: absolute;
+  inset: 0;
+  background: var(--field);
+}
+
+.filled {
+  position: absolute;
+  inset: 0;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.destinations {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  margin-left: 4px;
+  overflow-x: auto;
+  border-radius: 22px;
+  scrollbar-width: none;
+}
+
+/* Shows that there is more to the side; without anything to scroll nothing happens. */
+@supports (animation-timeline: scroll()) {
+  .destinations {
+    animation: more linear both;
+    animation-timeline: scroll(self inline);
+  }
+
+  @keyframes more {
+    0%,
+    95% {
+      mask-image: linear-gradient(to left, transparent, #000 40px);
+    }
+
+    100% {
+      mask-image: none;
+    }
+  }
+}
+
+.destination {
+  flex: none;
+  max-width: 200px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--field);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 10%, var(--field));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    /* The list would cut it off outside. */
+    outline-offset: -2px;
+  }
+}
+
+.new {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+/* The channel list beside a watched screen. */
+@container (max-width: 340px) {
+  [matIconButton] {
+    width: 36px;
+    padding: 10px 6px;
+  }
+}
