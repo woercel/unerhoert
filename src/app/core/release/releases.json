@@ -1,5 +1,52 @@
 [
   {
+    "version": "1.2.0",
+    "date": "2026-12-26",
+    "beast": {
+      "name": "Clubkater",
+      "background": "#170a1f",
+      "accent": "#d052e8"
+    },
+    "news": {
+      "de": {
+        "summary": "Textchat, Leute verschieben und mehr",
+        "features": [
+          {
+            "title": "Chat im Kanal",
+            "text": "Für Links und für alle, die gerade nicht reden können. Gespeichert wird nichts."
+          },
+          {
+            "title": "Leute verschieben",
+            "text": "Zieh sie mit der Maus in einen anderen Kanal oder klick sie an und such einen aus."
+          },
+          {
+            "title": "Alles in einer Zeile",
+            "text": "Klick auf jemanden: lauter, leiser oder nur für dich stumm, direkt in der Zeile."
+          }
+        ],
+        "fixes": []
+      },
+      "en": {
+        "summary": "Text chat, moving people and more",
+        "features": [
+          {
+            "title": "Chat in the channel",
+            "text": "For links and for everyone who cannot talk right now. Nothing is stored."
+          },
+          {
+            "title": "Move people",
+            "text": "Drag them to another channel with the mouse, or click them and pick one."
+          },
+          {
+            "title": "All in one row",
+            "text": "Click someone: louder, quieter or muted just for you, right in their row."
+          }
+        ],
+        "fixes": []
+      }
+    }
+  },
+  {
     "version": "1.1.0",
     "date": "2026-12-25",
     "beast": {
