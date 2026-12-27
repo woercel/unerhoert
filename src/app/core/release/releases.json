@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.2.1",
+    "date": "2026-12-27",
+    "beast": {
+      "name": "Clubkater",
+      "background": "#170a1f",
+      "accent": "#d052e8"
+    },
+    "news": {
+      "de": {
+        "summary": "Fehler behoben",
+        "features": [],
+        "fixes": [
+          "Im Maschinenraum stehen Empfang und Senden bei jeder Person jetzt aus ihrer Sicht"
+        ]
+      },
+      "en": {
+        "summary": "Bug fixes",
+        "features": [],
+        "fixes": ["The engine room shows what each person receives and sends from their side"]
+      }
+    }
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-26",
     "beast": {
