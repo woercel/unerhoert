@@ -28,9 +28,9 @@ const values = (cells: { value: string }[]) => cells.map(({ value }) => value);
 describe('technical details', () => {
   const i18n = () => TestBed.inject(I18n);
 
-  it('show the connection to a person and mark an audible loss', () => {
+  it('show the connection from the side of the person and mark an audible loss', () => {
     const cells = peerCells(i18n(), stats);
-    expect(values(cells)).toEqual(['140 kbit/s', '4.8 Mbit/s', '24 ms', '3 ms', '1.8 %', 'direct']);
+    expect(values(cells)).toEqual(['4.8 Mbit/s', '140 kbit/s', '24 ms', '3 ms', '1.8 %', 'direct']);
     expect(cells.filter(({ bad }) => bad).map(({ key }) => key)).toEqual(['loss']);
   });
 
@@ -46,7 +46,14 @@ describe('technical details', () => {
   });
 
   it('need no average with a single connection', () => {
-    expect(values(ownCells(i18n(), [stats]))).toEqual(values(peerCells(i18n(), stats)));
+    expect(values(ownCells(i18n(), [stats]))).toEqual([
+      '140 kbit/s',
+      '4.8 Mbit/s',
+      '24 ms',
+      '3 ms',
+      '1.8 %',
+      'direct',
+    ]);
   });
 
   it('have a place for everything before the first round', () => {

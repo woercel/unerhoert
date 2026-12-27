@@ -10,11 +10,14 @@ export const TECH_COLUMNS = ['in', 'out', 'ping', 'jitter', 'loss', 'way'] as co
 
 export type TechCell = { key: (typeof TECH_COLUMNS)[number]; value: string; bad?: boolean };
 
-/** The connection to one person. */
+/**
+ * The connection to one person, told from their side: what we receive is what they send. So whoever
+ * speaks sends, and with only two people the rows do not say the same thing twice.
+ */
 export function peerCells(i18n: I18n, stats: PeerStats | null): TechCell[] {
   return cells(i18n, {
-    in: stats?.link.inKbps ?? null,
-    out: stats?.link.outKbps ?? null,
+    in: stats?.link.outKbps ?? null,
+    out: stats?.link.inKbps ?? null,
     ping: milliseconds(stats?.rttMs ?? null),
     jitter: stats?.jitterMs ?? null,
     loss: stats?.lossPercent ?? null,
