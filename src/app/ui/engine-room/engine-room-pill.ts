@@ -10,7 +10,7 @@ import {
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n/language';
-import { RoomService } from '../../core/net/room';
+import { RoomStats } from '../../core/net/stats/room-stats';
 import { Settings } from '../../core/settings';
 import { ENGINE_ROOM_CARD_ID } from './engine-room-card';
 import { rate, shortRate } from './format';
@@ -28,7 +28,7 @@ import { RateChart } from './rate-chart';
       [attr.aria-expanded]="settings.engineRoomCard()"
       [attr.aria-controls]="settings.engineRoomCard() ? cardId : null"
     >
-      <app-rate-chart [history]="room.traffic()" [bars]="15" />
+      <app-rate-chart [history]="stats.traffic()" [bars]="15" />
       <span>↓ {{ received() }}</span>
       <span>↑ {{ sent() }}</span>
     </button>
@@ -37,14 +37,14 @@ import { RateChart } from './rate-chart';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EngineRoomPill {
-  protected readonly room = inject(RoomService);
+  protected readonly stats = inject(RoomStats);
   protected readonly settings = inject(Settings);
   private readonly i18n = inject(I18n);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   protected readonly cardId = ENGINE_ROOM_CARD_ID;
 
-  private readonly now = computed(() => this.room.traffic().at(-1) ?? { in: 0, out: 0 });
+  private readonly now = computed(() => this.stats.traffic().at(-1) ?? { in: 0, out: 0 });
   protected readonly received = computed(() => shortRate(this.i18n.language(), this.now().in));
   protected readonly sent = computed(() => shortRate(this.i18n.language(), this.now().out));
   protected readonly label = computed(() =>

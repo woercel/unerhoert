@@ -13,6 +13,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { AudioEngine } from './core/audio/audio-engine';
 import { LOBBY } from './core/channels/channel-state';
+import { Channels } from './core/channels/channels';
 import { MuteHotkey } from './core/hotkey/mute-hotkey';
 import { channelName } from './core/i18n/labels';
 import { I18n } from './core/i18n/language';
@@ -43,6 +44,7 @@ const SPLASH_FADE_MS = 400;
 export class App {
   protected readonly room = inject(RoomService);
   protected readonly screen = inject(ScreenShare);
+  private readonly channels = inject(Channels);
   private readonly feedback = inject(Feedback);
   private readonly i18n = inject(I18n);
 
@@ -110,8 +112,8 @@ export class App {
     let notice: MatSnackBarRef<TextOnlySnackBar> | null = null;
     let movedTo = '';
     this.room.moved.subscribe(({ name, from }) => {
-      movedTo = this.room.channel();
-      const channel = channelName(this.i18n, this.room.channelState(), movedTo);
+      movedTo = this.channels.current();
+      const channel = channelName(this.i18n, this.channels.state(), movedTo);
       notice = this.feedback.offer(
         movedTo === LOBBY ? 'move.movedToLobby' : 'move.moved',
         'move.back',
@@ -119,12 +121,12 @@ export class App {
           params: { name, channel },
           duration: MOVE_BACK_MS,
           aboveDock: true,
-          onAction: () => this.room.enterChannel(from),
+          onAction: () => this.channels.enter(from),
         },
       );
     });
     effect(() => {
-      const there = this.room.status() === 'joined' && this.room.channel() === movedTo;
+      const there = this.room.status() === 'joined' && this.channels.current() === movedTo;
       if (!there) untracked(() => notice?.dismiss());
     });
   }

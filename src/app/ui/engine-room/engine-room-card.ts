@@ -4,7 +4,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n/language';
-import { RoomService } from '../../core/net/room';
+import { Peers } from '../../core/net/peers';
+import { RoomStats } from '../../core/net/stats/room-stats';
 import { BUILD_INFO } from '../../core/release/build-info';
 import { CURRENT_RELEASE, beastPicture } from '../../core/release/releases';
 import { Settings } from '../../core/settings';
@@ -33,7 +34,7 @@ const SELF = 'self';
 export class EngineRoomCard {
   protected readonly i18n = inject(I18n);
   protected readonly settings = inject(Settings);
-  private readonly room = inject(RoomService);
+  private readonly peers = inject(Peers);
   protected readonly build = inject(BUILD_INFO);
   protected readonly release = CURRENT_RELEASE;
   protected readonly picture = beastPicture(CURRENT_RELEASE);
@@ -41,7 +42,7 @@ export class EngineRoomCard {
   protected readonly columns = ENGINE_ROOM_COLUMNS;
   protected readonly self = SELF;
 
-  protected readonly traffic = this.room.traffic;
+  protected readonly traffic = inject(RoomStats).traffic;
   private readonly now = computed(() => this.traffic().at(-1) ?? { in: 0, out: 0 });
   protected readonly received = computed(() => rate(this.i18n.language(), this.now().in));
   protected readonly sent = computed(() => rate(this.i18n.language(), this.now().out));
@@ -56,7 +57,7 @@ export class EngineRoomCard {
 
   /** Only our channel: hardly anything is sent to people elsewhere, as nobody hears it. */
   protected readonly rows = computed(() => {
-    const peers = this.room.channelPeers();
+    const peers = this.peers.inChannel();
     if (!peers.length) return [];
     const others = peers.map(({ id, name, stats }) => ({
       id,

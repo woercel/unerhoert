@@ -16,7 +16,7 @@
             [channel]="channel"
             [channels]="channels()"
             [selfName]="selfName()"
-            (enter)="room.enterChannel(channel.id)"
+            (enter)="roomChannels.enter(channel.id)"
             (rename)="room.renameChannel(channel.id, $event)"
             (remove)="deleteChannel(channel)"
           />
@@ -45,7 +45,7 @@
     </div>
 
     <div [inert]="view() === 'cinema'">
-      @if (room.roster().length === 0 && !room.offline()) {
+      @if (peers.roster().length === 0 && !network.offline()) {
         <p class="alone">
           @if (room.searching()) {
             <mat-progress-spinner mode="indeterminate" diameter="16" strokeWidth="2" />

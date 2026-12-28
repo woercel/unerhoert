@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AudioEngine, Playback } from '../audio/audio-engine';
 import { log, shortId } from '../diagnostics/log';
+import { Peers } from '../net/peers';
 import { RoomService } from '../net/room';
 import { Settings } from '../settings';
 import { ScreenSender, Viewers } from './screen-sender';
@@ -49,6 +50,7 @@ export function deniedBySystem(error: unknown): boolean {
 @Injectable({ providedIn: 'root' })
 export class ScreenShare {
   private readonly room = inject(RoomService);
+  private readonly peers = inject(Peers);
   private readonly settings = inject(Settings);
   private readonly audio = inject(AudioEngine);
 
@@ -70,7 +72,7 @@ export class ScreenShare {
   private readonly viewers = computed<Viewers>(
     () => {
       if (!this.sharing()) return new Map();
-      const here = new Set(this.room.channelPeers().map(({ id }) => id));
+      const here = new Set(this.peers.inChannel().map(({ id }) => id));
       return new Map([...this.asked()].filter(([id]) => here.has(id)));
     },
     { equal: sameViewers },
@@ -78,7 +80,7 @@ export class ScreenShare {
   readonly viewerCount = computed(() => this.viewers().size);
 
   /** Everyone in our channel who shows their screen right now. */
-  readonly sharers = computed(() => this.room.channelPeers().filter((peer) => peer.sharing));
+  readonly sharers = computed(() => this.peers.inChannel().filter((peer) => peer.sharing));
   /** Whose screen we look at. */
   readonly watched = signal<string | null>(null);
   readonly watchedPeer = computed(
@@ -114,7 +116,7 @@ export class ScreenShare {
       this.sound()?.setGain(silenced ? 0 : 1);
     });
     effect(() => {
-      const present = this.room.peers();
+      const present = this.peers.byId();
       untracked(() => {
         const asked = this.asked();
         const left = new Map([...asked].filter(([id]) => present.has(id)));

@@ -39,7 +39,7 @@
       [src]="face.avatar"
       [alt]="face.name"
       [matTooltip]="face.name"
-      [class.speaking]="room.speakingPeers().has(face.id)"
+      [class.speaking]="peers.speaking().has(face.id)"
     />
   }
 </div>

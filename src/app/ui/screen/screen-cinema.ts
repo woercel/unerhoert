@@ -13,7 +13,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { avatarUri } from '../../core/avatar';
-import { RoomService } from '../../core/net/room';
+import { Peers } from '../../core/net/peers';
 import { ScreenShare } from '../../core/screen/screen-share';
 import { ScreenVideo } from './screen-video';
 
@@ -42,7 +42,7 @@ const IDLE_MS = 2500;
 export class ScreenCinema {
   readonly close = output<void>();
   protected readonly screen = inject(ScreenShare);
-  protected readonly room = inject(RoomService);
+  protected readonly peers = inject(Peers);
   private readonly document = inject(DOCUMENT);
 
   protected readonly idle = signal(false);
@@ -57,7 +57,7 @@ export class ScreenCinema {
     return sharers.length > 1 ? sharers[(current + 1) % sharers.length] : null;
   });
   protected readonly faces = computed(() =>
-    this.room.channelPeers().map(({ id, name }) => ({ id, name, avatar: avatarUri(name ?? '') })),
+    this.peers.inChannel().map(({ id, name }) => ({ id, name, avatar: avatarUri(name ?? '') })),
   );
 
   constructor() {

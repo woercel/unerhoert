@@ -2,18 +2,27 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { AudioEngine } from '../audio/audio-engine';
-import { Peer, RoomService, RoomStatus } from '../net/room';
+import { Peer, Peers } from '../net/peers';
+import { RoomService, RoomStatus } from '../net/room';
 import { Settings } from '../settings';
 import { ScreenShare } from './screen-share';
 
 const peer = (id: string, patch: Partial<Peer> = {}) =>
   ({ id, name: id, channel: 'lobby', sharing: false, ...patch }) as Peer;
 
-function fakeRoom(...all: Peer[]) {
-  const peers = signal<ReadonlyMap<string, Peer>>(new Map(all.map((p) => [p.id, p])));
+function fakePeers(...all: Peer[]) {
+  const byId = signal<ReadonlyMap<string, Peer>>(new Map(all.map((p) => [p.id, p])));
   return {
-    peers,
-    channelPeers: computed(() => [...peers().values()].filter((p) => p.channel === 'lobby')),
+    byId,
+    inChannel: computed(() => [...byId().values()].filter((p) => p.channel === 'lobby')),
+    patch(id: string, change: Partial<Peer>) {
+      byId.update((map) => new Map(map).set(id, { ...map.get(id)!, ...change }));
+    },
+  };
+}
+
+function fakeRoom() {
+  return {
     status: signal<RoomStatus>('joined'),
     sharing: signal(false),
     watchRequests: new Subject<{ peerId: string; on: boolean }>(),
@@ -21,9 +30,6 @@ function fakeRoom(...all: Peer[]) {
     askToWatch: vi.fn(),
     connectionTo: (): RTCPeerConnection | undefined => undefined,
     sendScreen: vi.fn(),
-    patch(id: string, change: Partial<Peer>) {
-      peers.update((map) => new Map(map).set(id, { ...map.get(id)!, ...change }));
-    },
   };
 }
 
@@ -44,15 +50,18 @@ class FakeTrack extends EventTarget {
 
 describe('ScreenShare', () => {
   let room: ReturnType<typeof fakeRoom>;
+  let peers: ReturnType<typeof fakePeers>;
   let track: FakeTrack;
   let getDisplayMedia: ReturnType<typeof vi.fn>;
   const playback = { analyser: null, setGain: vi.fn(), dispose: vi.fn() };
 
-  function create(...peers: Peer[]): ScreenShare {
-    room = fakeRoom(...peers);
+  function create(...all: Peer[]): ScreenShare {
+    room = fakeRoom();
+    peers = fakePeers(...all);
     TestBed.configureTestingModule({
       providers: [
         { provide: RoomService, useValue: room },
+        { provide: Peers, useValue: peers },
         { provide: AudioEngine, useValue: { createPlayback: () => playback } },
         {
           provide: Settings,
@@ -122,7 +131,7 @@ describe('ScreenShare', () => {
     room.watchRequests.next({ peerId: 'bob', on: true });
     expect(screen.viewerCount()).toBe(1);
     // The request may overtake the news that they changed the channel.
-    room.patch('bob', { channel: 'lobby' });
+    peers.patch('bob', { channel: 'lobby' });
     expect(screen.viewerCount()).toBe(2);
     room.watchRequests.next({ peerId: 'ann', on: false });
     expect(screen.viewerCount()).toBe(1);
@@ -163,11 +172,11 @@ describe('ScreenShare', () => {
   it('stops watching when they stop sharing or change the channel', () => {
     const screen = create(peer('ann', { sharing: true }));
     for (const change of [{ sharing: false }, { channel: 'other' }]) {
-      room.patch('ann', { sharing: true, channel: 'lobby' });
+      peers.patch('ann', { sharing: true, channel: 'lobby' });
       screen.watch('ann');
       TestBed.tick();
       expect(screen.watched()).toBe('ann');
-      room.patch('ann', change);
+      peers.patch('ann', change);
       TestBed.tick();
       expect(screen.watched()).toBeNull();
       expect(room.askToWatch).toHaveBeenLastCalledWith('ann', false);

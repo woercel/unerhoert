@@ -17,11 +17,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { avatarUri } from '../../core/avatar';
+import { Channels } from '../../core/channels/channels';
 import { Chat } from '../../core/chat/chat';
 import { CHAT_MAX_LENGTH, blocks } from '../../core/chat/chat-log';
 import { linkParts } from '../../core/chat/links';
 import { I18n } from '../../core/i18n/language';
-import { RoomService } from '../../core/net/room';
 
 /** This close to the end still counts as being there. */
 const AT_END_PX = 40;
@@ -51,7 +51,7 @@ export class ChatPanel {
   readonly close = output<void>();
 
   private readonly chat = inject(Chat);
-  private readonly room = inject(RoomService);
+  private readonly channels = inject(Channels);
   private readonly i18n = inject(I18n);
   protected readonly maxLength = CHAT_MAX_LENGTH;
   protected readonly title = computed(() => this.i18n.text('chat.title'));
@@ -77,7 +77,7 @@ export class ChatPanel {
 
   constructor() {
     afterRenderEffect(() => {
-      this.room.channel();
+      this.channels.current();
       untracked(() => this.showChannel());
     });
     afterRenderEffect(() => {

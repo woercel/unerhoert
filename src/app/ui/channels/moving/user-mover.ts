@@ -1,4 +1,5 @@
 import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
+import { Channels } from '../../../core/channels/channels';
 import { RoomService } from '../../../core/net/room';
 
 /** Stands for ourselves and for a channel yet to be created; no peer and no channel has it as id. */
@@ -14,6 +15,7 @@ type Point = { x: number; y: number };
 @Injectable({ providedIn: 'root' })
 export class UserMover {
   private readonly room = inject(RoomService);
+  private readonly channels = inject(Channels);
   private readonly document = inject(DOCUMENT);
 
   readonly dragged = signal<User | null>(null);
@@ -26,7 +28,7 @@ export class UserMover {
   move(user: string, channel: string): void {
     const to = channel === NEW_CHANNEL ? this.room.createChannel() : channel;
     this.last.set(user);
-    if (user === SELF) this.room.enterChannel(to);
+    if (user === SELF) this.channels.enter(to);
     else this.room.movePeer(user, to);
   }
 

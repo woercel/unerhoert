@@ -31,7 +31,7 @@
 } @else {
   <button
     matIconButton
-    (click)="room.toggleSilence(peer().id)"
+    (click)="peers.toggleSilence(peer().id)"
     [matTooltip]="silenceLabel()"
     [attr.aria-label]="silenceLabel()"
   >
@@ -49,7 +49,7 @@
       (pointerdown)="pull(true)"
       (keydown)="pull(false)"
       (input)="setVolume(slider)"
-      (change)="room.settleVolume(peer().id)"
+      (change)="peers.settleVolume(peer().id)"
       #slider
     />
     <!-- The same text twice, so that it stays readable where the filled part ends within it. -->

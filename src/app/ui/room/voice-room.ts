@@ -10,10 +10,13 @@ import {
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Channel, LOBBY, numbered, resolveChannel } from '../../core/channels/channel-state';
+import { Channel, LOBBY, numbered } from '../../core/channels/channel-state';
+import { Channels } from '../../core/channels/channels';
 import { Chat } from '../../core/chat/chat';
 import { defaultChannelName } from '../../core/i18n/labels';
 import { I18n } from '../../core/i18n/language';
+import { NetworkCheck } from '../../core/net/network-check';
+import { Peers } from '../../core/net/peers';
 import { RoomService } from '../../core/net/room';
 import { ScreenShare } from '../../core/screen/screen-share';
 import { Settings } from '../../core/settings';
@@ -66,6 +69,9 @@ const WITH_STAGE: boolean = true;
 })
 export class VoiceRoom {
   protected readonly room = inject(RoomService);
+  protected readonly peers = inject(Peers);
+  protected readonly roomChannels = inject(Channels);
+  protected readonly network = inject(NetworkCheck);
   protected readonly screen = inject(ScreenShare);
   protected readonly settings = inject(Settings);
   protected readonly chat = inject(Chat);
@@ -88,14 +94,12 @@ export class VoiceRoom {
   );
 
   protected readonly channels = computed<ChannelView[]>(() => {
-    const state = this.room.channelState();
-    const own = this.room.channel();
-    const peers = this.room.roster();
-    const entries: (typeof LOBBY | Channel)[] = [LOBBY, ...numbered(state)];
+    const peers = this.peers.roster();
+    const entries: (typeof LOBBY | Channel)[] = [LOBBY, ...numbered(this.roomChannels.state())];
     return entries.map((channel) => {
       const id = channel === LOBBY ? LOBBY : channel.id;
-      const members = peers.filter((peer) => resolveChannel(state, peer.channel) === id);
-      const here = id === own;
+      const members = peers.filter((peer) => this.roomChannels.resolve(peer.channel) === id);
+      const here = id === this.roomChannels.current();
       const givenName = channel === LOBBY ? '' : (channel.name?.text ?? '');
       const defaultName = defaultChannelName(this.i18n, channel);
       return {

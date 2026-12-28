@@ -9,6 +9,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { HAS_PRIVACY_PAGES } from '../../core/deployment';
 import { flushLog, formatLog } from '../../core/diagnostics/log';
 import { I18n, Language } from '../../core/i18n/language';
+import { NetworkCheck } from '../../core/net/network-check';
+import { Peers } from '../../core/net/peers';
 import { formatRelayStatus, takeRelayStatus } from '../../core/net/relay-sockets';
 import { RoomService } from '../../core/net/room';
 import { BUILD_INFO } from '../../core/release/build-info';
@@ -37,6 +39,8 @@ export class AppSettings {
   protected readonly settings = inject(Settings);
   protected readonly i18n = inject(I18n);
   protected readonly news = inject(News);
+  private readonly peers = inject(Peers);
+  private readonly network = inject(NetworkCheck);
   private readonly room = inject(RoomService);
   private readonly feedback = inject(Feedback);
   private readonly build = inject(BUILD_INFO);
@@ -73,14 +77,14 @@ export class AppSettings {
 
   /** The log with what helps reading it: when, which browser, how far off the clock is. */
   private logText(): string {
-    const offset = this.room.clockOffset();
+    const offset = this.network.clockOffset();
     return formatLog(flushLog(), [
       `Unerhört log, exported ${new Date().toString()}`,
       `Version: ${CURRENT_RELEASE.version}, commit ${this.build?.commit ?? 'unknown'}`,
       `Page: ${location.origin}${location.pathname}`,
       `Browser: ${navigator.userAgent}`,
       `Time zone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}`,
-      `Room: ${this.room.status()}, ${this.room.peers().size} connected`,
+      `Room: ${this.room.status()}, ${this.peers.byId().size} connected`,
       `Clock offset: ${offset === null ? 'unknown' : `${offset.toFixed(1)} s`}`,
       `Relays now: ${formatRelayStatus(takeRelayStatus(false))}`,
     ]);

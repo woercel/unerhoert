@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Peer, RoomService } from '../../core/net/room';
+import { Peer, Peers } from '../../core/net/peers';
+import { RoomService } from '../../core/net/room';
 import { ScreenShare } from '../../core/screen/screen-share';
 import { ChannelView } from './channel-view';
 import { PeerRow } from './peer-row';
@@ -12,19 +13,22 @@ const channels = [
 ] as ChannelView[];
 
 async function setup(away = false) {
-  const room = {
-    speakingPeers: signal(new Set<string>()),
+  const peers = {
+    speaking: signal(new Set<string>()),
     setSpeaking: vi.fn(),
     setVolume: vi.fn(),
     settleVolume: vi.fn(),
-    requestSetup: vi.fn(),
     toggleSilence: vi.fn(),
+  };
+  const room = {
+    requestSetup: vi.fn(),
     movePeer: vi.fn(),
     createChannel: vi.fn(() => 'g9'),
   };
   TestBed.configureTestingModule({
     providers: [
       { provide: RoomService, useValue: room },
+      { provide: Peers, useValue: peers },
       { provide: ScreenShare, useValue: { watched: signal(null) } },
     ],
   });
@@ -41,7 +45,7 @@ async function setup(away = false) {
     await fixture.whenStable();
   };
   const bar = () => row.querySelector('app-peer-actions');
-  return { room, fixture, row, find, click, bar };
+  return { room, peers, fixture, row, find, click, bar };
 }
 
 describe('PeerRow', () => {
@@ -128,7 +132,7 @@ describe('PeerRow', () => {
   });
 
   it('snaps to the original volume when pulled there, but not with the keys', async () => {
-    const { room, find, click } = await setup();
+    const { peers, find, click } = await setup();
     await click(find('.trigger'));
     const slider = find<HTMLInputElement>('input[type=range]');
     const set = (volume: string) => {
@@ -138,16 +142,16 @@ describe('PeerRow', () => {
 
     slider.dispatchEvent(new PointerEvent('pointerdown'));
     set('105');
-    expect(room.setVolume).toHaveBeenLastCalledWith('p1', 100);
+    expect(peers.setVolume).toHaveBeenLastCalledWith('p1', 100);
     expect(slider.value).toBe('100');
     set('110');
-    expect(room.setVolume).toHaveBeenLastCalledWith('p1', 110);
+    expect(peers.setVolume).toHaveBeenLastCalledWith('p1', 110);
 
     const key = new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true });
     slider.dispatchEvent(key);
     expect(key.defaultPrevented).toBe(false);
     set('95');
-    expect(room.setVolume).toHaveBeenLastCalledWith('p1', 95);
+    expect(peers.setVolume).toHaveBeenLastCalledWith('p1', 95);
   });
 
   it('moves someone from another channel right away', async () => {

@@ -16,7 +16,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PEER_VOLUME_MAX } from '../../core/audio/levels';
 import { I18n } from '../../core/i18n/language';
-import { Peer, RoomService } from '../../core/net/room';
+import { Peer, Peers } from '../../core/net/peers';
+import { RoomService } from '../../core/net/room';
 import { Feedback } from '../shared/feedback';
 import { ChannelView } from './channel-view';
 import { NEW_CHANNEL, UserMover } from './moving/user-mover';
@@ -50,7 +51,8 @@ export class PeerActions {
   readonly away = input(false);
   readonly done = output<void>();
 
-  protected readonly room = inject(RoomService);
+  protected readonly peers = inject(Peers);
+  private readonly room = inject(RoomService);
   private readonly i18n = inject(I18n);
   private readonly feedback = inject(Feedback);
   private readonly mover = inject(UserMover);
@@ -84,7 +86,7 @@ export class PeerActions {
     const volume = slider.valueAsNumber;
     const snaps = this.pulling && Math.abs(volume - 100) < SNAP_PERCENT;
     if (snaps) slider.value = '100';
-    this.room.setVolume(this.peer().id, snaps ? 100 : volume);
+    this.peers.setVolume(this.peer().id, snaps ? 100 : volume);
   }
 
   protected choose(choosing: boolean): void {

@@ -2,35 +2,34 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { AudioEngine } from '../audio/audio-engine';
-import { ChannelState, EMPTY_CHANNEL_STATE } from '../channels/channel-state';
-import { Peer, Reach, RoomService, RoomStatus } from '../net/room';
+import { Channels } from '../channels/channels';
+import { Peer, Peers } from '../net/peers';
+import { Reach, RoomService, RoomStatus } from '../net/room';
 import { Settings } from '../settings';
 import { Chat } from './chat';
 
 function setup() {
   const room = {
-    peers: signal<ReadonlyMap<string, Peer>>(new Map([['p1', { name: 'Mia' } as Peer]])),
-    channel: signal('lobby'),
-    channelState: signal<ChannelState>({
-      channels: [{ id: 'g1', number: 1, createdAt: 1 }],
-      deleted: [],
-    }),
     status: signal<RoomStatus>('joined'),
     texts: new Subject<{ peerId: string; text: string }>(),
     sendText: vi.fn(async (): Promise<Reach> => 'all'),
   };
+  const peers = { byId: signal(new Map([['p1', { name: 'Mia' } as Peer]])) };
   const audio = { playCue: vi.fn(), holdBack: signal(false) };
   const settings = { name: signal(' Ben '), chatSound: signal(true) };
   TestBed.configureTestingModule({
     providers: [
       { provide: RoomService, useValue: room },
+      { provide: Peers, useValue: peers },
       { provide: AudioEngine, useValue: audio },
       { provide: Settings, useValue: settings },
     ],
   });
+  const channels = TestBed.inject(Channels);
+  channels.apply({ op: 'create', channel: { id: 'g1', number: 1, createdAt: 1 } });
   const chat = TestBed.inject(Chat);
   const shown = () => chat.messages().map(({ name, text }) => `${name}: ${text}`);
-  return { room, audio, settings, chat, shown };
+  return { room, channels, audio, settings, chat, shown };
 }
 
 describe('Chat', () => {
@@ -50,12 +49,12 @@ describe('Chat', () => {
   });
 
   it('keeps the channels apart and forgets everything on leaving', () => {
-    const { room, chat, shown } = setup();
+    const { room, channels, chat, shown } = setup();
     chat.send('in the lobby');
-    room.channel.set('g1');
+    channels.enter('g1');
     chat.send('in the channel');
     expect(shown()).toEqual(['Ben: in the channel']);
-    room.channel.set('lobby');
+    channels.enter('lobby');
     expect(shown()).toEqual(['Ben: in the lobby']);
 
     room.status.set('idle');
@@ -98,18 +97,17 @@ describe('Chat', () => {
   });
 
   it('takes messages and the draft of a deleted channel along to the lobby', () => {
-    const { room, chat, shown } = setup();
-    room.channel.set('g1');
+    const { channels, chat, shown } = setup();
+    channels.enter('g1');
     chat.send('a link');
     chat.saveDraft('half a sen');
-    room.channelState.set({ ...EMPTY_CHANNEL_STATE, deleted: ['g1'] });
-    room.channel.set('lobby');
+    channels.apply({ op: 'delete', id: 'g1' });
     expect(shown()).toEqual(['Ben: a link']);
     expect(chat.savedDraft()).toBe('half a sen');
   });
 
   it('counts what came in while closed, channel by channel, until the chat is opened there', () => {
-    const { room, chat } = setup();
+    const { room, channels, chat } = setup();
     chat.open.set(true);
     TestBed.tick();
     room.texts.next({ peerId: 'p1', text: 'seen' });
@@ -120,12 +118,12 @@ describe('Chat', () => {
     room.texts.next({ peerId: 'p1', text: 'b' });
     expect(chat.unread()).toBe(2);
 
-    room.channel.set('g1');
+    channels.enter('g1');
     expect(chat.unread()).toBe(0);
     chat.open.set(true);
     TestBed.tick();
     chat.open.set(false);
-    room.channel.set('lobby');
+    channels.enter('lobby');
     expect(chat.unread()).toBe(2);
     chat.open.set(true);
     TestBed.tick();
@@ -174,24 +172,24 @@ describe('Chat', () => {
   });
 
   it('keeps a draft while another one is typed in the next channel', () => {
-    const { room, chat } = setup();
+    const { channels, chat } = setup();
     chat.saveDraft('for the lobby');
-    room.channel.set('g1');
+    channels.enter('g1');
     chat.saveDraft('for the channel');
-    room.channel.set('lobby');
+    channels.enter('lobby');
     expect(chat.savedDraft()).toBe('for the lobby');
     chat.saveDraft('');
     expect(chat.savedDraft()).toBe('');
-    room.channel.set('g1');
+    channels.enter('g1');
     expect(chat.savedDraft()).toBe('for the channel');
   });
 
   it('keeps a draft in its channel and drops it once sent', () => {
-    const { room, chat } = setup();
+    const { channels, chat } = setup();
     chat.saveDraft('for the lobby');
-    room.channel.set('g1');
+    channels.enter('g1');
     expect(chat.savedDraft()).toBe('');
-    room.channel.set('lobby');
+    channels.enter('lobby');
     expect(chat.savedDraft()).toBe('for the lobby');
     chat.send('for the lobby');
     expect(chat.savedDraft()).toBe('');

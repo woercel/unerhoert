@@ -2,10 +2,14 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AudioEngine } from '../audio/audio-engine';
 import { LOBBY } from '../channels/channel-state';
+import { Channels } from '../channels/channels';
 import { Invite } from '../invite';
 import { lastRoom } from '../last-room';
 import { Settings } from '../settings';
+import { NetworkCheck } from './network-check';
+import { Peers } from './peers';
 import { RoomService } from './room';
+import { RoomStats } from './stats/room-stats';
 
 const joinRoom = vi.hoisted(() => vi.fn());
 vi.mock('@trystero-p2p/nostr', () => ({ joinRoom, selfId: 'me' }));
@@ -116,7 +120,10 @@ function setup() {
   TestBed.configureTestingModule({ providers: [{ provide: AudioEngine, useValue: audio }] });
   TestBed.inject(Settings).name.set('Ben');
   const room = TestBed.inject(RoomService);
-  const [peers, channels, network, stats] = [room, room, room, room];
+  const peers = TestBed.inject(Peers);
+  const channels = TestBed.inject(Channels);
+  const network = TestBed.inject(NetworkCheck);
+  const stats = TestBed.inject(RoomStats);
 
   const join = async (...names: string[]) => {
     await room.join(INVITE, false);
@@ -166,14 +173,14 @@ describe('RoomService', () => {
     it('is in the old channel and muted before anyone can hear us', async () => {
       const { audio, room, channels } = setup();
       audio.start.mockImplementation(async () => {
-        expect(channels.channel()).toBe('g1');
+        expect(channels.current()).toBe('g1');
         expect(audio.muted()).toBe(true);
         expect(joinRoom).not.toHaveBeenCalled();
         return { track: {}, getAudioTracks: () => [] } as never;
       });
       await room.join(INVITE, false, { muted: true, channel: G1 });
       expect(audio.start).toHaveBeenCalledOnce();
-      expect(channels.channel()).toBe('g1');
+      expect(channels.current()).toBe('g1');
     });
 
     it('tells a newcomer about the channels, us and the others', async () => {
@@ -256,7 +263,7 @@ describe('RoomService', () => {
       expect(shown()).toEqual([]);
       expect(cues()).toEqual(['leave']);
       expect(playbacks[0].dispose).toHaveBeenCalledOnce();
-      expect(peers.speakingPeers().size).toBe(0);
+      expect(peers.speaking().size).toBe(0);
     });
 
     it('drops whoever closed the page without a goodbye', async () => {
@@ -381,7 +388,7 @@ describe('RoomService', () => {
       const id = room.createChannel();
       room.renameChannel(id, 'Games');
       const name = { text: 'Games', revision: 1 };
-      expect(channels.channelState().channels).toEqual([expect.objectContaining({ id, name })]);
+      expect(channels.state().channels).toEqual([expect.objectContaining({ id, name })]);
       expect(net.sent('chan').slice(-2)).toEqual([
         [{ op: 'create', channel: expect.objectContaining({ id, number: 1 }) }],
         [{ op: 'create', channel: expect.objectContaining({ id, name }) }],
@@ -389,7 +396,7 @@ describe('RoomService', () => {
       room.renameChannel(id, ' Games ');
       expect(net.sent('chan')).toHaveLength(3);
 
-      channels.enterChannel(id);
+      channels.enter(id);
       await flush();
       expect(net.sent('info').at(-1)).toEqual([
         expect.objectContaining({ channel: id, channelNumber: 1 }),
@@ -399,7 +406,7 @@ describe('RoomService', () => {
       room.deleteChannel(id);
       await flush();
       expect(net.sent('chan').at(-1)).toEqual([{ op: 'delete', id }]);
-      expect(channels.channel()).toBe(LOBBY);
+      expect(channels.current()).toBe(LOBBY);
       expect(net.sent('info').at(-1)).toEqual([expect.objectContaining({ channel: LOBBY })]);
     });
 
@@ -413,7 +420,7 @@ describe('RoomService', () => {
       net.introduce('Mia', 'Mia');
       await flush();
       expect(cues()).toEqual(['leave', 'join']);
-      channels.enterChannel('g1');
+      channels.enter('g1');
       await flush();
       expect(cues()).toEqual(['leave', 'join', 'join']);
     });
@@ -429,12 +436,12 @@ describe('RoomService', () => {
       expect(sender.track).not.toBeNull();
 
       net.say('Mia', 'chan', { op: 'create', channel: G1 });
-      channels.enterChannel('g1');
+      channels.enter('g1');
       await flush();
       expect(playbacks[0].setGain).toHaveBeenLastCalledWith(0);
       expect(sender.track).toBeNull();
 
-      channels.enterChannel(LOBBY);
+      channels.enter(LOBBY);
       await flush();
       expect(playbacks[0].setGain).toHaveBeenLastCalledWith(0.5);
       expect(sender.track).not.toBeNull();
@@ -450,9 +457,7 @@ describe('RoomService', () => {
       await flush();
       expect(playbacks[0].dispose).toHaveBeenCalledOnce();
       expect(playbacks[1].setGain).toHaveBeenLastCalledWith(0.5);
-      expect(peers.analyserFor('Mia')).toBe(
-        (playbacks[1] as never as { analyser: object }).analyser,
-      );
+      expect(peers.playbackFor('Mia')).toBe(playbacks[1]);
     });
   });
 
@@ -463,14 +468,14 @@ describe('RoomService', () => {
       const moved = vi.fn();
       room.moved.subscribe(moved);
       net.say('Mia', 'move', { to: 'g1', channel: G1 });
-      expect(channels.channel()).toBe('g1');
+      expect(channels.current()).toBe('g1');
       expect(moved).toHaveBeenCalledWith({ name: 'Mia', from: LOBBY });
 
       net.say('Mia', 'move', { to: 'g1', channel: G1 });
       net.say('Mia', 'move', { to: 'g9', channel: null });
       net.say('Mia', 'chan', { op: 'delete', id: 'g2' });
       net.say('Mia', 'move', { to: 'g2', channel: G2 });
-      expect(channels.channel()).toBe('g1');
+      expect(channels.current()).toBe('g1');
       expect(moved).toHaveBeenCalledOnce();
     });
 
@@ -583,7 +588,7 @@ describe('RoomService', () => {
       net.introduce('Mia', 'Mia');
       await wait(1000);
       expect(stats.traffic()).toHaveLength(5);
-      expect(peers.peers().get('Mia')?.stats).not.toBeNull();
+      expect(peers.byId().get('Mia')?.stats).not.toBeNull();
     });
 
     it('finds a wrong clock and a browser that connects to nobody directly', async () => {
@@ -618,7 +623,7 @@ describe('RoomService', () => {
       net.say('Mia', 'roster', [{ id: 'Eva', name: 'Eva', muted: false, channel: LOBBY }]);
       peers.setSpeaking('Mia', true);
       peers.setVolume('Mia', 40);
-      channels.enterChannel(room.createChannel());
+      channels.enter(room.createChannel());
       await flush();
       audio.playCue.mockClear();
 
@@ -630,15 +635,15 @@ describe('RoomService', () => {
       expect(playbacks[0].dispose).toHaveBeenCalledOnce();
       expect(audio.stop).toHaveBeenCalledOnce();
       expect(shown()).toEqual([]);
-      expect(peers.speakingPeers().size).toBe(0);
+      expect(peers.speaking().size).toBe(0);
       expect(stats.traffic()).toEqual([]);
-      expect(channels.channelState().channels).toEqual([]);
-      expect(channels.channel()).toBe(LOBBY);
+      expect(channels.state().channels).toEqual([]);
+      expect(channels.current()).toBe(LOBBY);
       expect([room.status(), room.invite(), room.searching()]).toEqual(['idle', null, false]);
       expect(lastRoom(INVITE)).toBeNull();
 
       await join('Mia');
-      expect(peers.peers().get('Mia')?.volume).toBe(100);
+      expect(peers.byId().get('Mia')?.volume).toBe(100);
     });
 
     it('does not hang on a goodbye that cannot be delivered', async () => {

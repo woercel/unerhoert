@@ -6,6 +6,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n/language';
 import { inviteLink } from '../../core/invite';
+import { Peers } from '../../core/net/peers';
 import { RoomService } from '../../core/net/room';
 import { ScreenShare } from '../../core/screen/screen-share';
 import { Settings } from '../../core/settings';
@@ -27,6 +28,7 @@ export class Toolbar {
   readonly toggleSettings = output<void>();
 
   protected readonly room = inject(RoomService);
+  protected readonly peers = inject(Peers);
   protected readonly screen = inject(ScreenShare);
   protected readonly settings = inject(Settings);
   private readonly clipboard = inject(Clipboard);
@@ -34,7 +36,7 @@ export class Toolbar {
   private readonly i18n = inject(I18n);
 
   /** Everyone in the room, us included. */
-  protected readonly peopleCount = computed(() => this.room.roster().length + 1);
+  protected readonly peopleCount = computed(() => this.peers.roster().length + 1);
   protected readonly healthLabel = computed(() =>
     this.i18n.text(`toolbar.health.${this.room.health()}`),
   );

@@ -1,4 +1,4 @@
-import { Peer } from '../../core/net/room';
+import { Peer } from '../../core/net/peers';
 
 /** A channel as it is shown in the call. */
 export type ChannelView = {

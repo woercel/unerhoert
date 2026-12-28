@@ -1,7 +1,7 @@
 <header [class.scrolled]="scrolled()">
   <div class="bar" [class.wide]="screen.watchedPeer()">
     @if (room.status() === 'joined') {
-      <app-logo [animated]="room.anyoneSpeaking()" />
+      <app-logo [animated]="peers.anyoneSpeaking()" />
       <div class="room">
         <span class="name">{{ room.invite()?.room }}</span>
         <span class="meta" [matTooltip]="healthLabel()">

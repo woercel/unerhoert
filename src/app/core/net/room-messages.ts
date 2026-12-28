@@ -71,7 +71,7 @@ export function openMessages(room: Room, on: Handlers) {
   return { info, channel, roster, bye, setup, kick, watch, text, move };
 }
 
-type ReceivedInfo = {
+export type ReceivedInfo = {
   name: string | null;
   anonymous: boolean;
   muted: boolean;

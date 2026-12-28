@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Channels } from '../../../core/channels/channels';
 import { RoomService } from '../../../core/net/room';
 import { DragUser } from './drag-user';
 import { NEW_CHANNEL, SELF, User, UserMover } from './user-mover';
@@ -13,8 +14,9 @@ class Host {
 }
 
 function setup() {
-  const room = { movePeer: vi.fn(), enterChannel: vi.fn(), createChannel: vi.fn(() => 'g9') };
+  const room = { movePeer: vi.fn(), createChannel: vi.fn(() => 'g9') };
   TestBed.configureTestingModule({ providers: [{ provide: RoomService, useValue: room }] });
+  TestBed.inject(Channels).apply({ op: 'create', channel: { id: 'g1', number: 1, createdAt: 1 } });
   const fixture = TestBed.createComponent(Host);
   fixture.detectChanges();
   const row: HTMLElement = fixture.nativeElement.querySelector('.row');
@@ -70,7 +72,7 @@ describe('DragUser', () => {
     mouse('pointerdown', 10);
     mouse('pointermove', 150);
     mouse('pointerup', 150);
-    expect(room.enterChannel).toHaveBeenCalledWith('g1');
+    expect(TestBed.inject(Channels).current()).toBe('g1');
     expect(room.movePeer).not.toHaveBeenCalled();
   });
 

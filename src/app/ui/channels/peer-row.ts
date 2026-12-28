@@ -18,7 +18,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n/language';
-import { Peer, RoomService } from '../../core/net/room';
+import { Peer, Peers } from '../../core/net/peers';
 import { ScreenShare } from '../../core/screen/screen-share';
 import { ChannelView } from './channel-view';
 import { PeerActions } from './peer-actions';
@@ -47,7 +47,7 @@ export class PeerRow {
   readonly channels = input.required<ChannelView[]>();
   readonly away = input(false);
 
-  private readonly room = inject(RoomService);
+  private readonly peers = inject(Peers);
   private readonly i18n = inject(I18n);
   private readonly screen = inject(ScreenShare);
   private readonly document = inject(DOCUMENT);
@@ -60,15 +60,15 @@ export class PeerRow {
   /** Their row shows the bar. Closes once they or we change the channel, or the connection drops. */
   protected readonly open = linkedSignal({ source: this.whereabouts, computation: () => false });
   protected readonly watching = computed(() => this.screen.watched() === this.peer().id);
-  protected readonly speaking = computed(() => this.room.speakingPeers().has(this.peer().id));
+  protected readonly speaking = computed(() => this.peers.speaking().has(this.peer().id));
 
   constructor() {
     // Only the meter of a peer we hear reports speaking; a row that stops hearing it says so.
     effect(() => {
       const id = this.peer().id;
-      if (this.away() || this.peer().connecting) untracked(() => this.room.setSpeaking(id, false));
+      if (this.away() || this.peer().connecting) untracked(() => this.peers.setSpeaking(id, false));
     });
-    inject(DestroyRef).onDestroy(() => this.room.setSpeaking(this.peer().id, false));
+    inject(DestroyRef).onDestroy(() => this.peers.setSpeaking(this.peer().id, false));
 
     effect((onCleanup) => {
       if (this.open()) onCleanup(this.closeFromOutside());
@@ -76,12 +76,12 @@ export class PeerRow {
   }
 
   protected reportSpeaking(speaking: boolean): void {
-    this.room.setSpeaking(this.peer().id, speaking);
+    this.peers.setSpeaking(this.peer().id, speaking);
   }
 
   protected readonly analyser = computed(() => {
     const peer = this.peer();
-    return peer.hasAudio ? this.room.analyserFor(peer.id) : null;
+    return peer.hasAudio ? (this.peers.playbackFor(peer.id)?.analyser ?? null) : null;
   });
 
   protected readonly name = computed(() => this.peer().name ?? this.i18n.text('peer.connecting'));

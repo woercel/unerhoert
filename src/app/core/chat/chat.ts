@@ -1,7 +1,8 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AudioEngine } from '../audio/audio-engine';
-import { resolveChannel } from '../channels/channel-state';
+import { Channels } from '../channels/channels';
 import { I18n } from '../i18n/language';
+import { Peers } from '../net/peers';
 import { RoomService } from '../net/room';
 import { Settings } from '../settings';
 import { ChatMessage, append, cleanText } from './chat-log';
@@ -18,6 +19,8 @@ const FRESH_MS = 8000;
 @Injectable({ providedIn: 'root' })
 export class Chat {
   private readonly room = inject(RoomService);
+  private readonly peers = inject(Peers);
+  private readonly channels = inject(Channels);
   private readonly settings = inject(Settings);
   private readonly audio = inject(AudioEngine);
   private readonly i18n = inject(I18n);
@@ -33,7 +36,9 @@ export class Chat {
    * What was written in the channel we are in, as far as we were there. Messages of a deleted
    * channel go to the lobby, like the people.
    */
-  readonly messages = computed(() => this.log().filter(({ channel }) => this.isHere(channel)));
+  readonly messages = computed(() =>
+    this.log().filter(({ channel }) => this.channels.isCurrent(channel)),
+  );
   readonly open = signal(false);
   readonly unread = computed(() => this.messages().filter(({ unread }) => unread).length);
   /** The message that has just come in while the chat is closed. */
@@ -41,7 +46,7 @@ export class Chat {
 
   constructor() {
     this.room.texts.subscribe(({ peerId, text }) => {
-      const name = this.room.peers().get(peerId)?.name;
+      const name = this.peers.byId().get(peerId)?.name;
       const message = this.add(peerId, name ?? this.i18n.text('peer.anonymous'), text);
       if (!this.open()) this.showFresh(message);
       this.cue();
@@ -53,7 +58,7 @@ export class Chat {
       if (this.open() && this.unread()) untracked(() => this.markRead());
     });
     effect(() => {
-      this.room.channel();
+      this.channels.current();
       this.open();
       this.fresh.set(null);
     });
@@ -78,7 +83,7 @@ export class Chat {
   saveDraft(text: string): void {
     const shown = this.draftHere();
     this.drafts = this.drafts.filter((draft) => draft !== shown);
-    if (text) this.drafts.unshift({ channel: this.room.channel(), text });
+    if (text) this.drafts.unshift({ channel: this.channels.current(), text });
   }
 
   /** What was typed here before, also if it was in a channel that is deleted by now. */
@@ -87,11 +92,7 @@ export class Chat {
   }
 
   private draftHere() {
-    return this.drafts.find(({ channel }) => this.isHere(channel));
-  }
-
-  private isHere(channel: string): boolean {
-    return resolveChannel(this.room.channelState(), channel) === this.room.channel();
+    return this.drafts.find(({ channel }) => this.channels.isCurrent(channel));
   }
 
   private forget(): void {
@@ -103,7 +104,9 @@ export class Chat {
 
   private markRead(): void {
     this.log.update((log) =>
-      log.map((entry) => (this.isHere(entry.channel) ? { ...entry, unread: false } : entry)),
+      log.map((entry) =>
+        this.channels.isCurrent(entry.channel) ? { ...entry, unread: false } : entry,
+      ),
     );
   }
 
@@ -118,7 +121,7 @@ export class Chat {
   }
 
   private add(from: string | null, name: string, text: string): ChatMessage {
-    const channel = this.room.channel();
+    const channel = this.channels.current();
     const unread = from !== null;
     const message = { id: ++this.lastId, channel, from, name, text, at: Date.now(), unread };
     this.log.update((log) => append(log, message));
