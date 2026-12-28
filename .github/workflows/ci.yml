@@ -20,20 +20,23 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       passed: ${{ steps.count.outputs.passed }}
+      coverage: ${{ steps.count.outputs.coverage }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
 
       - name: Run the unit tests
         run: |
-          npm run test:ci -- --reporters default --reporters github-actions --reporters json --output-file test-results/unit-tests.json
+          npm run test:coverage -- --reporters default --reporters github-actions --reporters json --output-file test-results/unit-tests.json
           # The summary of the deployment has it all, so the own one only stays when a test fails.
           : > "$GITHUB_STEP_SUMMARY"
 
       - name: Count the tests
         id: count
         continue-on-error: true
-        run: echo "passed=$(jq .numPassedTests test-results/unit-tests.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "passed=$(jq .numPassedTests test-results/unit-tests.json)" >> "$GITHUB_OUTPUT"
+          echo "coverage=$(jq .total.lines.pct coverage/unerhoert/coverage-summary.json)" >> "$GITHUB_OUTPUT"
 
   e2e-tests:
     name: 🎭 Browser tests
@@ -125,5 +128,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           UNIT_TESTS: ${{ needs.unit-tests.outputs.passed }}
+          COVERAGE: ${{ needs.unit-tests.outputs.coverage }}
           BROWSER_TESTS: ${{ needs.e2e-tests.outputs.passed }}
         run: node tools/deploy-summary.mjs >> "$GITHUB_STEP_SUMMARY"

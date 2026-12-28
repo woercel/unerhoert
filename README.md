@@ -105,16 +105,17 @@ npm start
 
 The app then runs at http://localhost:4200.
 
-| Command           | Purpose                             |
-| ----------------- | ----------------------------------- |
-| `npm start`       | Development server with live reload |
-| `npm test`        | Unit tests (Vitest) in watch mode   |
-| `npm run test:ci` | Unit tests, run once                |
-| `npm run e2e`     | Tests in a real browser, see below  |
-| `npm run e2e:ui`  | The same, to watch step by step     |
-| `npm run build`   | Production build in `dist/`         |
-| `npm run format`  | Format the source with Prettier     |
-| `npm run release` | Make a release, see below           |
+| Command                 | Purpose                                      |
+| ----------------------- | -------------------------------------------- |
+| `npm start`             | Development server with live reload          |
+| `npm test`              | Unit tests (Vitest) in watch mode            |
+| `npm run test:ci`       | Unit tests, run once                         |
+| `npm run test:coverage` | The same, and what they cover in `coverage/` |
+| `npm run e2e`           | Tests in a real browser, see below           |
+| `npm run e2e:ui`        | The same, to watch step by step              |
+| `npm run build`         | Production build in `dist/`                  |
+| `npm run format`        | Format the source with Prettier              |
+| `npm run release`       | Make a release, see below                    |
 
 To try a call on your own, open the invite link in a second tab and append `&tone=1` before joining.
 That tab then sends a stereo test tone instead of the microphone.

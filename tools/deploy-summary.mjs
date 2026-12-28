@@ -4,7 +4,7 @@
  *
  *   node tools/deploy-summary.mjs >> "$GITHUB_STEP_SUMMARY"
  *
- * PAGE_URL, UNIT_TESTS and BROWSER_TESTS come from the other jobs.
+ * PAGE_URL, UNIT_TESTS, COVERAGE and BROWSER_TESTS come from the other jobs.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -16,6 +16,7 @@ const {
   GITHUB_SHA: sha,
   PAGE_URL,
   UNIT_TESTS,
+  COVERAGE,
   BROWSER_TESTS,
 } = process.env;
 const github = `https://github.com/${repository}`;
@@ -66,12 +67,14 @@ function jobTable() {
       : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min`;
   };
   const passed = (count) => `✅ ${count ? `${count} ` : ''}passed`;
+  // Lines that the unit tests run through; those in the browser do not count.
+  const coverage = COVERAGE ? `${Math.round(Number(COVERAGE))} %` : '';
   return [
-    '| | Result | Time |',
-    '|---|---|--:|',
-    `| 🧪 Unit tests | ${passed(UNIT_TESTS)} | ${duration('Unit tests')} |`,
-    `| 🎭 Browser tests | ${passed(BROWSER_TESTS)} | ${duration('Browser tests')} |`,
-    `| 📦 Build | ✅ done | ${duration('Build')} |`,
+    '| | Result | Coverage | Time |',
+    '|---|---|--:|--:|',
+    `| 🧪 Unit tests | ${passed(UNIT_TESTS)} | ${coverage} | ${duration('Unit tests')} |`,
+    `| 🎭 Browser tests | ${passed(BROWSER_TESTS)} | | ${duration('Browser tests')} |`,
+    `| 📦 Build | ✅ done | | ${duration('Build')} |`,
   ].join('\n');
 }
 

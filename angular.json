@@ -94,7 +94,9 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "providersFile": "src/test-providers.ts",
-            "isolate": true
+            "isolate": true,
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageReporters": ["html", "json-summary", "text-summary"]
           }
         }
       }
