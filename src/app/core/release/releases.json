@@ -1,5 +1,34 @@
 [
   {
+    "version": "1.2.2",
+    "date": "2026-12-28",
+    "beast": {
+      "name": "Clubkater",
+      "background": "#170a1f",
+      "accent": "#d052e8"
+    },
+    "news": {
+      "de": {
+        "summary": "Fehler behoben",
+        "features": [],
+        "fixes": [
+          "Wer einen Raum verlässt und gleich wiederkommt, ist sofort wieder mit den anderen verbunden",
+          "Fügst du im Raum einen anderen Einladungslink ein, bleibt die Frage nach dem Wechsel jetzt immer stehen",
+          "Nach einem Update passen Texte und App immer zusammen"
+        ]
+      },
+      "en": {
+        "summary": "Bug fixes",
+        "features": [],
+        "fixes": [
+          "Whoever leaves a room and comes right back is connected to the others at once",
+          "When you paste another invite link in a room, the question about switching now always stays open",
+          "After an update, the texts always match the app"
+        ]
+      }
+    }
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-27",
     "beast": {

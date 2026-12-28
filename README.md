@@ -161,9 +161,9 @@ one. The app shows the news once to everyone who comes back.
       <a href="https://github.com/woercel/unerhoert/releases/tag/v1.1.0">1.1.0</a>
     </td>
     <td align="center">
-      <img src="public/beasts/1.2.1.svg" alt="" width="190"><br>
+      <img src="public/beasts/1.2.2.svg" alt="" width="190"><br>
       <b>Clubkater</b><br>
-      <a href="https://github.com/woercel/unerhoert/releases/tag/v1.2.1">1.2.1</a>
+      <a href="https://github.com/woercel/unerhoert/releases/tag/v1.2.2">1.2.2</a>
     </td>
   </tr>
 </table>
