@@ -11,7 +11,14 @@ export default defineConfig({
   // Two browsers finding each other take a few seconds, more on a busy computer.
   timeout: 60_000,
   expect: { timeout: 20_000 },
-  reporter: onCi ? [['github'], ['html', { open: 'never' }]] : 'list',
+  reporter: onCi
+    ? [
+        ['github'],
+        ['html', { open: 'never' }],
+        // For the number of tests in the summary of the run.
+        ['json', { outputFile: 'test-results/report.json' }],
+      ]
+    : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: 'en-US',

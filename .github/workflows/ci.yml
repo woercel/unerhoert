@@ -16,18 +16,30 @@ permissions:
 # Tests and build run at the same time; only if all of them succeed, the build goes live.
 jobs:
   unit-tests:
-    name: Unit tests
+    name: 🧪 Unit tests
     runs-on: ubuntu-latest
+    outputs:
+      passed: ${{ steps.count.outputs.passed }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
 
       - name: Run the unit tests
-        run: npm run test:ci
+        run: |
+          npm run test:ci -- --reporters default --reporters github-actions --reporters json --output-file test-results/unit-tests.json
+          # The summary of the deployment has it all, so the own one only stays when a test fails.
+          : > "$GITHUB_STEP_SUMMARY"
+
+      - name: Count the tests
+        id: count
+        continue-on-error: true
+        run: echo "passed=$(jq .numPassedTests test-results/unit-tests.json)" >> "$GITHUB_OUTPUT"
 
   e2e-tests:
-    name: Browser tests
+    name: 🎭 Browser tests
     runs-on: ubuntu-latest
+    outputs:
+      passed: ${{ steps.count.outputs.passed }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -38,6 +50,11 @@ jobs:
       - name: Run the browser tests
         run: npm run e2e
 
+      - name: Count the tests
+        id: count
+        continue-on-error: true
+        run: echo "passed=$(jq .stats.expected test-results/report.json)" >> "$GITHUB_OUTPUT"
+
       # Shows every step of a failed test.
       - name: Keep the report
         if: failure()
@@ -47,7 +64,7 @@ jobs:
           path: playwright-report
 
   build:
-    name: Build
+    name: 📦 Build
     runs-on: ubuntu-latest
     steps:
       # The build tells how many commits it is ahead of the last release.
@@ -78,11 +95,13 @@ jobs:
           path: dist/unerhoert/browser
 
   deploy:
-    name: Deploy
+    name: 🚀 Deploy
     needs: [unit-tests, e2e-tests, build]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
+      actions: read
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -93,3 +112,18 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      # Only for show: the app is live by now, whatever happens here.
+      - uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          fetch-depth: 0
+
+      - name: Show what went live
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          UNIT_TESTS: ${{ needs.unit-tests.outputs.passed }}
+          BROWSER_TESTS: ${{ needs.e2e-tests.outputs.passed }}
+        run: node tools/deploy-summary.mjs >> "$GITHUB_STEP_SUMMARY"
