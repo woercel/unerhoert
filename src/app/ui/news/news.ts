@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ChunkLoadError, loadChunk } from '../../core/load-chunk';
 import { LATEST_NEWS, Release } from '../../core/release/releases';
 import { Settings } from '../../core/settings';
-import { Feedback } from '../feedback';
+import { Feedback } from '../shared/feedback';
 
 /** Announces a release once and shows what it brought. The dialog is loaded on first use. */
 @Injectable({ providedIn: 'root' })

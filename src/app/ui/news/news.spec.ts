@@ -4,8 +4,8 @@ import { ChunkLoadError } from '../../core/load-chunk';
 import { CURRENT_RELEASE, LATEST_NEWS, Release } from '../../core/release/releases';
 import { Settings } from '../../core/settings';
 import { readStored, writeStored } from '../../core/storage';
-import { Feedback } from '../feedback';
-import { Lobby } from '../lobby/lobby';
+import { Entrance } from '../entrance/entrance';
+import { Feedback } from '../shared/feedback';
 import { NewsDialog } from './news-dialog';
 
 describe('News', () => {
@@ -16,7 +16,7 @@ describe('News', () => {
   afterEach(() => localStorage.clear());
 
   const card = async () => {
-    const fixture = TestBed.createComponent(Lobby);
+    const fixture = TestBed.createComponent(Entrance);
     await fixture.whenStable();
     return () => (fixture.nativeElement as HTMLElement).querySelector('app-news-card');
   };

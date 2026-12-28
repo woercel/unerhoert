@@ -17,7 +17,7 @@ export function rememberRoom(invite: Invite, resume: Resume): void {
   writeStored(KEY, { invite, ...resume } satisfies LastRoom, 'tab');
 }
 
-/** Leaving on purpose means the next reload should stay in the lobby. */
+/** Leaving on purpose means the next reload should stay at the entrance. */
 export function forgetRoom(): void {
   removeStored(KEY, 'tab');
 }

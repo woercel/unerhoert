@@ -1,6 +1,6 @@
 import { Channel, ChannelState, LOBBY, numbered } from '../channels/channel-state';
 import { KeyLabels } from '../hotkey/key-binding';
-import { Route } from '../net/peer-stats';
+import { Route } from '../net/stats/peer-stats';
 import { I18n } from './language';
 
 export const keyLabels = (i18n: I18n): KeyLabels => ({
@@ -27,7 +27,7 @@ export const routeLabel = (i18n: I18n, route: Route) => i18n.text(ROUTE_KEYS[rou
 export function defaultChannelName(i18n: I18n, channel: Channel | typeof LOBBY): string {
   return channel === LOBBY
     ? i18n.text('channel.lobby')
-    : i18n.text('channel.group', { number: channel.number });
+    : i18n.text('channel.numbered', { number: channel.number });
 }
 
 /** What a channel is called: the name someone gave it, or else its default name. */

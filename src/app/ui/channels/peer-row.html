@@ -1,0 +1,77 @@
+@if (peer().connecting) {
+  <app-user-row
+    [name]="name()"
+    [muted]="peer().muted"
+    [away]="true"
+    [note]="'peer.connectingShort' | translate"
+  />
+} @else if (away()) {
+  <!-- The card itself would take a click and Enter or Space for joining the channel. -->
+  <button
+    #trigger
+    matIconButton
+    class="more"
+    data-no-drag
+    [attr.aria-expanded]="open()"
+    (click)="$event.stopPropagation(); open.set(!open())"
+    (keydown.enter)="$event.stopPropagation()"
+    (keydown.space)="$event.stopPropagation()"
+    [matTooltip]="'move.choose' | translate: { name: name() }"
+    [attr.aria-label]="'move.choose' | translate: { name: name() }"
+  >
+    <mat-icon>{{ open() ? 'close' : 'more_vert' }}</mat-icon>
+  </button>
+  <app-user-row
+    class="with-more"
+    [name]="name()"
+    [muted]="peer().muted"
+    [away]="!open()"
+    [withBar]="open()"
+    (click)="closeInstead($event)"
+  >
+    <ng-container [ngTemplateOutlet]="bar" />
+  </app-user-row>
+} @else {
+  <button
+    #trigger
+    class="trigger"
+    [attr.aria-label]="name()"
+    [attr.aria-expanded]="open()"
+    (click)="open.set(!open())"
+  ></button>
+  <app-user-row
+    [name]="name()"
+    [muted]="peer().muted"
+    [speaking]="speaking()"
+    [analyser]="analyser()"
+    [withBar]="open()"
+    (levelSpeaking)="reportSpeaking($event)"
+  >
+    <ng-container [ngTemplateOutlet]="bar" />
+    @if (peer().sharing && !open()) {
+      <button
+        class="watch"
+        data-no-drag
+        [class.on]="watching()"
+        [attr.aria-pressed]="watching()"
+        [attr.aria-label]="'screen.watchName' | translate: { name: name() }"
+        (click)="toggleWatching()"
+      >
+        <mat-icon>{{ watching() ? 'visibility' : 'screen_share' }}</mat-icon>
+        <span>{{ (watching() ? 'screen.watching' : 'screen.watch') | translate }}</span>
+      </button>
+    }
+  </app-user-row>
+}
+
+<ng-template #bar>
+  @if (open()) {
+    <app-peer-actions
+      [peer]="peer()"
+      [name]="name()"
+      [channels]="channels()"
+      [away]="away()"
+      (done)="close()"
+    />
+  }
+</ng-template>

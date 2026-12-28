@@ -6,7 +6,7 @@ import { microphoneErrorKey } from '../../core/audio/microphone-error';
 import { parseInvite } from '../../core/invite';
 import { ChunkLoadError, loadChunk } from '../../core/load-chunk';
 import { RoomService } from '../../core/net/room';
-import { Feedback } from '../feedback';
+import { Feedback } from '../shared/feedback';
 
 /**
  * Opens the recording setup; a second request while it is open does nothing. Outside a call
@@ -28,9 +28,9 @@ export class RecordingSetupLauncher {
     this.isOpen.set(true);
     const ownEngine = this.room.status() === 'idle';
     try {
-      const { RecordingSetup } = await loadChunk(() => import('./recording-setup'));
+      const { RecordingSetupDialog } = await loadChunk(() => import('./recording-setup-dialog'));
       if (ownEngine) await this.audio.start(parseInvite(location.hash).testTone);
-      const ref = this.dialog.open(RecordingSetup, {
+      const ref = this.dialog.open(RecordingSetupDialog, {
         width: '480px',
         maxWidth: 'calc(100vw - 32px)',
         autoFocus: 'dialog',

@@ -2,6 +2,7 @@ import { DOCUMENT, Injectable, computed, effect, inject, signal, untracked } fro
 import type { Room } from '@trystero-p2p/nostr';
 import { Subject } from 'rxjs';
 import { AudioEngine, Playback } from '../audio/audio-engine';
+import { ChannelPresence, channelCue, presenceIn } from '../channels/channel-cues';
 import {
   Channel,
   ChannelMessage,
@@ -14,7 +15,6 @@ import {
   resolveChannel,
   snapshot,
 } from '../channels/channel-state';
-import { ChannelPresence, channelCue, presenceIn } from '../channels/channel-cues';
 import { log, shortId } from '../diagnostics/log';
 import { I18n } from '../i18n/language';
 import { Invite, Rendezvous, randomId } from '../invite';
@@ -25,13 +25,13 @@ import { AudioRouter, Routing } from './audio-router';
 import { measureClockOffset } from './clock';
 import { directConnectionsBlocked } from './connectivity';
 import { formatRelayStatus, installRelaySocketPatches, takeRelayStatus } from './relay-sockets';
-import { installOneWayPatch, markOneWay } from './one-way';
-import { installRemoteSdpPatches } from './remote-sdp';
-import { PeerStats } from './peer-stats';
 import { PeerInfo, RoomMessages, openMessages, readInfo } from './room-messages';
 import { ExpectedPeer, RosterEntry, dropStale, expectFrom, lostTwin, rosterFor } from './roster';
-import { StatsPoller } from './stats-poller';
-import { Traffic, addRound } from './traffic';
+import { PeerStats } from './stats/peer-stats';
+import { StatsPoller } from './stats/stats-poller';
+import { Traffic, addRound } from './stats/traffic';
+import { installOneWayPatch, markOneWay } from './webrtc/one-way';
+import { installRemoteSdpPatches } from './webrtc/remote-sdp';
 
 const APP_ID = 'hifi-p2p-voice/v1';
 const STATS_INTERVAL_MS = 1000;
@@ -177,7 +177,7 @@ export class RoomService {
       connecting: true,
     })),
   ]);
-  /** Peers whose audio we currently hear above the speaking level, as reported by their tiles. */
+  /** Peers whose audio we currently hear above the speaking level, as reported by their rows. */
   readonly speakingPeers = signal<ReadonlySet<string>>(new Set());
   /** Someone in our channel, us included, is talking right now. */
   readonly anyoneSpeaking = computed(() => {
@@ -436,19 +436,19 @@ export class RoomService {
   }
 
   /** Returns the id of the new channel. */
-  createGroup(): string {
+  createChannel(): string {
     const channel = newChannel(this.channelState(), `g${randomId(10)}`, Date.now());
     this.broadcastChannel({ op: 'create', channel });
     return channel.id;
   }
 
   /** An empty name brings the number back. */
-  renameGroup(id: string, name: string): void {
+  renameChannel(id: string, name: string): void {
     const channel = renamedChannel(this.channelState(), id, name);
     if (channel) this.broadcastChannel({ op: 'create', channel });
   }
 
-  deleteGroup(id: string): void {
+  deleteChannel(id: string): void {
     this.broadcastChannel({ op: 'delete', id });
   }
 

@@ -10,30 +10,33 @@ import {
   snapshot,
 } from './channel-state';
 
-const group = (id: string, number: number, createdAt = number) => ({ id, number, createdAt });
+const channel = (id: string, number: number, createdAt = number) => ({ id, number, createdAt });
 
 describe('channel state', () => {
   it('creates channels sorted by creation time and ignores duplicates', () => {
     let state = applyChannelMessage(EMPTY_CHANNEL_STATE, {
       op: 'create',
-      channel: group('b', 2, 20),
+      channel: channel('b', 2, 20),
     });
-    state = applyChannelMessage(state, { op: 'create', channel: group('a', 1, 10) });
-    state = applyChannelMessage(state, { op: 'create', channel: group('a', 1, 10) });
+    state = applyChannelMessage(state, { op: 'create', channel: channel('a', 1, 10) });
+    state = applyChannelMessage(state, { op: 'create', channel: channel('a', 1, 10) });
     expect(state.channels.map((c) => c.id)).toEqual(['a', 'b']);
   });
 
   it('never resurrects deleted channels', () => {
-    let state = applyChannelMessage(EMPTY_CHANNEL_STATE, { op: 'create', channel: group('a', 1) });
+    let state = applyChannelMessage(EMPTY_CHANNEL_STATE, {
+      op: 'create',
+      channel: channel('a', 1),
+    });
     state = applyChannelMessage(state, { op: 'delete', id: 'a' });
-    state = applyChannelMessage(state, { op: 'create', channel: group('a', 1) });
+    state = applyChannelMessage(state, { op: 'create', channel: channel('a', 1) });
     expect(state.channels).toEqual([]);
     expect(state.deleted).toEqual(['a']);
   });
 
   it('merges a sync snapshot, applying deletions first', () => {
-    const local: ChannelState = { channels: [group('a', 1), group('b', 2)], deleted: [] };
-    const remote = snapshot({ channels: [group('c', 3)], deleted: ['a'] });
+    const local: ChannelState = { channels: [channel('a', 1), channel('b', 2)], deleted: [] };
+    const remote = snapshot({ channels: [channel('c', 3)], deleted: ['a'] });
     const merged = applyChannelMessage(local, remote);
     expect(merged.channels.map((c) => c.id)).toEqual(['b', 'c']);
     expect(merged.deleted).toEqual(['a']);
@@ -54,15 +57,15 @@ describe('channel state', () => {
     }
   });
 
-  it('numbers new groups after the highest existing one', () => {
-    const state: ChannelState = { channels: [group('a', 1), group('b', 4)], deleted: [] };
+  it('numbers new channels after the highest existing one', () => {
+    const state: ChannelState = { channels: [channel('a', 1), channel('b', 4)], deleted: [] };
     expect(newChannel(state, 'c', 99)).toEqual({ id: 'c', number: 5, createdAt: 99 });
     expect(newChannel(EMPTY_CHANNEL_STATE, 'd', 1).number).toBe(1);
   });
 
-  it('gives groups created at the same moment different numbers, in any arrival order', () => {
-    const older = group('a', 2, 10);
-    const newer = group('b', 2, 11);
+  it('gives channels created at the same moment different numbers, in any arrival order', () => {
+    const older = channel('a', 2, 10);
+    const newer = channel('b', 2, 11);
     const show = (first: typeof older, second: typeof older) => {
       let state = applyChannelMessage(EMPTY_CHANNEL_STATE, { op: 'create', channel: first });
       state = applyChannelMessage(state, { op: 'create', channel: second });
@@ -72,13 +75,16 @@ describe('channel state', () => {
     expect(show(newer, older)).toEqual(['a2', 'b3']);
   });
 
-  it('numbers a new group after the highest number on show', () => {
-    const state: ChannelState = { channels: [group('a', 2, 10), group('b', 2, 11)], deleted: [] };
+  it('numbers a new channel after the highest number on show', () => {
+    const state: ChannelState = {
+      channels: [channel('a', 2, 10), channel('b', 2, 11)],
+      deleted: [],
+    };
     expect(newChannel(state, 'c', 99).number).toBe(4);
   });
 
   describe('names', () => {
-    const start: ChannelState = { channels: [group('a', 1), group('b', 2)], deleted: [] };
+    const start: ChannelState = { channels: [channel('a', 1), channel('b', 2)], deleted: [] };
     const create = (state: ChannelState, channel: unknown) =>
       applyChannelMessage(state, { op: 'create', channel });
     const rename = (state: ChannelState, text: string) =>
@@ -88,8 +94,8 @@ describe('channel state', () => {
     it('renames a channel and leaves everything else as it was', () => {
       const state = rename(start, '  Den  ');
       expect(state.channels).toEqual([
-        { ...group('a', 1), name: { text: 'Den', revision: 1 } },
-        group('b', 2),
+        { ...channel('a', 1), name: { text: 'Den', revision: 1 } },
+        channel('b', 2),
       ]);
     });
 
@@ -122,7 +128,7 @@ describe('channel state', () => {
     });
 
     it('cuts long names and ignores malformed ones', () => {
-      const named = (name: unknown) => create(start, { ...group('a', 1), name });
+      const named = (name: unknown) => create(start, { ...channel('a', 1), name });
       expect(nameOf(named({ text: 'x'.repeat(99), revision: 1 }))).toHaveLength(32);
       for (const name of ['Den', null, { text: 5, revision: 1 }, { text: 'Den', revision: 0 }]) {
         expect(named(name)).toBe(start);
@@ -136,7 +142,7 @@ describe('channel state', () => {
   });
 
   it('resolves unknown or deleted channels to the lobby', () => {
-    const state: ChannelState = { channels: [group('a', 1)], deleted: ['b'] };
+    const state: ChannelState = { channels: [channel('a', 1)], deleted: ['b'] };
     expect(resolveChannel(state, 'a')).toBe('a');
     expect(resolveChannel(state, 'b')).toBe(LOBBY);
     expect(resolveChannel(state, undefined)).toBe(LOBBY);

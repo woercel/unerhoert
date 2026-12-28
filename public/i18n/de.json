@@ -29,7 +29,7 @@
   },
   "channel": {
     "lobby": "Lobby",
-    "group": "Kanal {{number}}",
+    "numbered": "Kanal {{number}}",
     "join": "Beitreten",
     "rename": "Umbenennen",
     "name": "Name des Kanals",
@@ -49,7 +49,7 @@
     "direct": "direkt",
     "directIpv6": "direkt (IPv6)"
   },
-  "tech": {
+  "engineRoom": {
     "mode": "Maschinenraum",
     "hint": "Für alle, die wissen wollen, was durch die Leitung geht: Raten, Ping und Verlust, live.",
     "title": "Maschinenraum",
@@ -58,7 +58,7 @@
     "chart": "Empfangene und gesendete Datenrate der letzten 60 Sekunden",
     "ago": "vor 60 s",
     "now": "jetzt",
-    "person": "Person",
+    "user": "Person",
     "you": "Du",
     "youHint": "Deine Verbindungen im Kanal zusammen: Summe der Raten, mittlerer Ping, höchster Jitter und Verlust",
     "column": {
@@ -90,7 +90,7 @@
     "directBlocked": "Dein Browser blockiert direkte Verbindungen, so hört ihr euch nicht. Meist ist es ein VPN-Plugin, bei Vanadium die Einstellung „WebRTC IP handling policy“. Ändere das und lade die Seite neu.",
     "clockBehind": "Die Uhr an deinem Rechner geht {{seconds}} Sekunden nach. Stell sie auf automatisch, sonst kommen Verbindungen zu Neuen vielleicht nicht zustande.",
     "clockAhead": "Die Uhr an deinem Rechner geht {{seconds}} Sekunden vor. Stell sie auf automatisch, sonst kommen Verbindungen zu Neuen vielleicht nicht zustande.",
-    "newGroup": "Neuer Kanal",
+    "newChannel": "Neuer Kanal",
     "deleteTitle": "{{name}} löschen?",
     "deleteMessage": "Alle darin landen wieder in der Lobby.",
     "deleteConfirm": "Löschen"
@@ -211,7 +211,7 @@
     "replaced": "Dein Mikrofon ist weg. Es läuft jetzt über das Standard-Mikrofon.",
     "restored": "Dein Mikrofon ist wieder da und wird benutzt."
   },
-  "lobby": {
+  "entrance": {
     "invitedTitle": "Du wurdest eingeladen",
     "title": "Neuen Raum öffnen",
     "subtitle": "Klingt unerhört gut. Und hört sonst keiner.\nKeine Accounts. Keine Datenkraken.",

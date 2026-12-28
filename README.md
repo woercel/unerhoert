@@ -122,7 +122,9 @@ That tab then sends a stereo test tone instead of the microphone.
 ```
 src/app/core/
   audio/          microphone, playback, levels, recording measurement, sounds
-  net/            room, peers, signalling, audio routing, WebRTC adjustments
+  net/            room, peers, signalling, audio routing
+    stats/        what is measured about the connections
+    webrtc/       adjustments to what the browser negotiates
   screen/         screen sharing: capture, size and bitrate, sending to those who watch
   channels/       channel state shared between peers
   chat/           text messages within a channel
@@ -130,13 +132,25 @@ src/app/core/
   hotkey/         mute key
   i18n/           language selection
   release/        what each release brought, which build is running
-src/app/ui/       components: lobby, call, settings, recording setup …
+src/app/ui/
+  entrance/       the page before joining
+  room/           the page in a room, which puts the parts below together
+  channels/       channels, the people in them and moving them around
+  chat/           writing and reading messages
+  screen/         sharing a screen and watching one
+  engine-room/    rates, ping and loss for the curious
+  settings/       the settings panel
+  recording-setup/ measuring the microphone and setting it up
+  news/           what a release brought
+  shared/         used in several places: logo, level meter, messages and questions
 public/worklets/  voice threshold as an AudioWorklet
 public/i18n/      translations
 public/beasts/    the beast of each release
 tools/            making a release, noting the commit in a build
 deploy/           privacy policy, only part of the build for unerhört.app
 ```
+
+In the code a user is anyone in the room, including yourself. A peer is always someone else.
 
 ### Translations
 

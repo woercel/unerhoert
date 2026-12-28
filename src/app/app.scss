@@ -15,7 +15,7 @@ mat-sidenav {
 
 // The open chat gets a column of its own at the right edge; on a phone it covers the page.
 @media (min-width: 720px) {
-  mat-sidenav-content:has(app-call.beside-chat) {
+  mat-sidenav-content:has(app-voice-room.beside-chat) {
     --chat-space: clamp(290px, 31vw, 350px);
 
     margin-right: var(--chat-space);
@@ -140,19 +140,19 @@ main {
 
 // The pill with the rates needs room as well.
 @container (max-width: 560px) {
-  app-tech-pill + .invite span {
+  app-engine-room-pill + .invite span {
     display: none;
   }
 }
 
 @container (max-width: 380px) {
-  .bar:has(app-tech-pill) {
+  .bar:has(app-engine-room-pill) {
     gap: 8px;
   }
 }
 
 @container (max-width: 350px) {
-  .bar:has(app-tech-pill) app-logo {
+  .bar:has(app-engine-room-pill) app-logo {
     display: none;
   }
 }

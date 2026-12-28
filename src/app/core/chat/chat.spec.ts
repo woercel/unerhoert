@@ -53,8 +53,8 @@ describe('Chat', () => {
     const { room, chat, shown } = setup();
     chat.send('in the lobby');
     room.channel.set('g1');
-    chat.send('in the group');
-    expect(shown()).toEqual(['Ben: in the group']);
+    chat.send('in the channel');
+    expect(shown()).toEqual(['Ben: in the channel']);
     room.channel.set('lobby');
     expect(shown()).toEqual(['Ben: in the lobby']);
 
@@ -177,13 +177,13 @@ describe('Chat', () => {
     const { room, chat } = setup();
     chat.saveDraft('for the lobby');
     room.channel.set('g1');
-    chat.saveDraft('for the group');
+    chat.saveDraft('for the channel');
     room.channel.set('lobby');
     expect(chat.savedDraft()).toBe('for the lobby');
     chat.saveDraft('');
     expect(chat.savedDraft()).toBe('');
     room.channel.set('g1');
-    expect(chat.savedDraft()).toBe('for the group');
+    expect(chat.savedDraft()).toBe('for the channel');
   });
 
   it('keeps a draft in its channel and drops it once sent', () => {

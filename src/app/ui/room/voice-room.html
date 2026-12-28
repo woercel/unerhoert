@@ -1,0 +1,135 @@
+@for (notice of notices(); track notice.key) {
+  <p class="notice" role="status">
+    <mat-icon>{{ notice.icon }}</mat-icon>
+    {{ notice.key | translate: notice.params }}
+  </p>
+}
+
+@if (screen.sharing()) {
+  <div class="sharing" role="status">
+    <mat-icon>screen_share</mat-icon>
+    <div>
+      <strong>{{ 'screen.sharing' | translate }}</strong>
+      <span>{{ viewersLabel() }}</span>
+    </div>
+    <button matButton="filled" (click)="screen.stop()">{{ 'screen.end' | translate }}</button>
+  </div>
+}
+
+<div [class.staged]="view() === 'stage'">
+  @if (view() === 'stage') {
+    <app-screen-stage (expand)="expanded.set(true)" />
+  }
+  <div>
+    <div class="channels">
+      <div class="cards" [inert]="view() === 'cinema'">
+        @for (channel of channels(); track channel.id) {
+          <app-channel-card
+            [channel]="channel"
+            [channels]="channels()"
+            [selfName]="selfName()"
+            (enter)="room.enterChannel(channel.id)"
+            (rename)="room.renameChannel(channel.id, $event)"
+            (remove)="deleteChannel(channel)"
+          />
+        }
+        <button
+          class="new-channel"
+          [class.target]="mover.dragged()"
+          [class.over]="mover.over() === newChannel"
+          [attr.data-drop]="mover.dragged() ? newChannel : null"
+          (click)="room.createChannel()"
+        >
+          <mat-icon>add</mat-icon>
+          <span>{{ (mover.dragged() ? 'move.newChannel' : 'call.newChannel') | translate }}</span>
+        </button>
+      </div>
+      @if (chat.open()) {
+        <app-chat-panel
+          [inList]="view() === 'stage'"
+          [class.cinema]="view() === 'cinema'"
+          [channelName]="channelName()"
+          (close)="closeChat()"
+        >
+          <ng-container [ngTemplateOutlet]="mute" />
+        </app-chat-panel>
+      }
+    </div>
+
+    <div [inert]="view() === 'cinema'">
+      @if (room.roster().length === 0 && !room.offline()) {
+        <p class="alone">
+          @if (room.searching()) {
+            <mat-progress-spinner mode="indeterminate" diameter="16" strokeWidth="2" />
+            {{ 'call.searching' | translate }}
+          } @else {
+            {{ 'call.alone' | translate }}
+          }
+        </p>
+      }
+
+      @if (settings.engineRoom() && settings.engineRoomCard()) {
+        <app-engine-room-card />
+      }
+    </div>
+  </div>
+</div>
+
+<ng-template #mute>
+  <button
+    matIconButton
+    class="mute"
+    [class.off]="audio.muted()"
+    (click)="toggleMute()"
+    [matTooltip]="muteLabel()"
+    [attr.aria-label]="muteLabel()"
+    [attr.aria-pressed]="audio.muted()"
+  >
+    <mat-icon>{{ audio.muted() ? 'mic_off' : 'mic' }}</mat-icon>
+  </button>
+</ng-template>
+
+<ng-template #dock>
+  <div class="dock" [class.aside]="mover.dragged()">
+    <ng-container [ngTemplateOutlet]="mute" />
+    @if (screen.supported) {
+      <app-screen-share-button />
+    }
+    <button
+      #chatButton
+      matIconButton
+      class="chat"
+      [class.on]="chat.open()"
+      (click)="chat.open.set(!chat.open())"
+      [matTooltip]="chatLabel()"
+      [attr.aria-label]="chatLabel()"
+      [attr.aria-expanded]="chat.open()"
+    >
+      <mat-icon>chat</mat-icon>
+      @if (chat.unread(); as count) {
+        <span class="unread">{{ count > 99 ? '99+' : count }}</span>
+      }
+    </button>
+    <button
+      matIconButton
+      class="leave"
+      (click)="room.leave()"
+      [matTooltip]="'self.leave' | translate"
+      [attr.aria-label]="'self.leave' | translate"
+    >
+      <mat-icon>call_end</mat-icon>
+    </button>
+  </div>
+</ng-template>
+
+@if (view() === 'cinema') {
+  <app-screen-cinema (close)="closeCinema()">
+    <ng-container [ngTemplateOutlet]="dock" />
+  </app-screen-cinema>
+} @else {
+  <ng-container [ngTemplateOutlet]="dock" />
+}
+
+<app-chat-peek [class.cinema]="view() === 'cinema'" (open)="chat.open.set(true)" />
+
+<app-drag-ghost />

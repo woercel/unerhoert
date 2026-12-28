@@ -26,13 +26,13 @@ import { RoomService } from './core/net/room';
 import { ScreenShare } from './core/screen/screen-share';
 import { Settings } from './core/settings';
 import { Theme } from './core/theme';
-import { Call } from './ui/call/call';
-import { Feedback } from './ui/feedback';
-import { Lobby } from './ui/lobby/lobby';
-import { Logo } from './ui/logo/logo';
+import { EngineRoomPill } from './ui/engine-room/engine-room-pill';
+import { Entrance } from './ui/entrance/entrance';
 import { RecordingSetupLauncher } from './ui/recording-setup/recording-setup-launcher';
-import { SettingsPanel } from './ui/settings-panel/settings-panel';
-import { TechPill } from './ui/tech/tech-pill';
+import { VoiceRoom } from './ui/room/voice-room';
+import { SettingsPanel } from './ui/settings/settings-panel';
+import { Feedback } from './ui/shared/feedback';
+import { Logo } from './ui/shared/logo';
 
 const SETUP_OFFER_MS = 10_000;
 const MOVE_BACK_MS = 10_000;
@@ -48,11 +48,11 @@ const SPLASH_FADE_MS = 400;
     MatSidenavModule,
     MatTooltipModule,
     TranslatePipe,
-    Call,
-    Lobby,
+    VoiceRoom,
+    Entrance,
     Logo,
     SettingsPanel,
-    TechPill,
+    EngineRoomPill,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -118,7 +118,7 @@ export class App {
     });
   }
 
-  /** The first-time offer lives in the lobby; in the call only others ask. */
+  /** The first-time offer lives at the entrance; in the call only others ask. */
   private passOnSetupRequests(): void {
     const setup = inject(RecordingSetupLauncher);
     this.room.setupRequests.subscribe((name) =>
@@ -171,7 +171,7 @@ export class App {
     );
   }
 
-  /** Another room's link pasted into the address bar during a call; the lobby has its own way. */
+  /** Another room's link pasted into the address bar during a call; the entrance has its own way. */
   private followPastedLinks(): void {
     let asking = false;
     inject(DOCUMENT).defaultView?.addEventListener('hashchange', async ({ oldURL }) => {
@@ -190,7 +190,7 @@ export class App {
         asking = false;
       }
       if (this.room.status() !== 'joined') return;
-      // The lobby then opens with the pasted link; staying, the address shows our room again.
+      // The entrance then opens with the pasted link; staying, the address shows our room again.
       if (moving) await this.room.leave();
       else history.replaceState(null, '', oldURL);
     });

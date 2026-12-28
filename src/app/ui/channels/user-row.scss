@@ -1,0 +1,101 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+  padding: 0 12px;
+  border-radius: var(--row-radius, var(--mat-sys-corner-medium));
+  transition:
+    background-color 150ms,
+    opacity 150ms;
+}
+
+:host(.speaking) {
+  background: var(--mat-sys-primary-container);
+}
+
+:host(.away) {
+  opacity: 0.5;
+}
+
+.avatar {
+  flex: none;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--mat-sys-surface-container-highest);
+  image-rendering: pixelated;
+  transition:
+    background-color 150ms,
+    box-shadow 150ms;
+}
+
+:host(.speaking) .avatar {
+  box-shadow:
+    0 0 0 2px var(--mat-sys-primary-container),
+    0 0 0 4px var(--mat-sys-primary);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font: var(--mat-sys-body-large);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  margin-left: 6px;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.meter {
+  flex: none;
+  width: min(30%, 180px);
+  height: 4px;
+}
+
+.status {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  color: var(--mat-sys-error);
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+/* The meter goes on measuring: it is what tells that someone speaks. */
+:host(.with-bar) {
+  .meter,
+  .status {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .name {
+    flex: none;
+    max-width: 30%;
+  }
+}
+
+/* As wide as the row of a peer. */
+@container (max-width: 480px) {
+  :host(.with-bar) .name {
+    display: none;
+  }
+}
+
+@container (max-width: 270px) {
+  :host(.with-bar) .avatar {
+    display: none;
+  }
+}

@@ -29,7 +29,7 @@
   },
   "channel": {
     "lobby": "Lobby",
-    "group": "Channel {{number}}",
+    "numbered": "Channel {{number}}",
     "join": "Join",
     "rename": "Rename",
     "name": "Channel name",
@@ -49,7 +49,7 @@
     "direct": "direct",
     "directIpv6": "direct (IPv6)"
   },
-  "tech": {
+  "engineRoom": {
     "mode": "Engine room",
     "hint": "For everyone who wants to know what goes through the wire: rates, ping and loss, live.",
     "title": "Engine room",
@@ -58,7 +58,7 @@
     "chart": "Data rate received and sent over the last 60 seconds",
     "ago": "60 s ago",
     "now": "now",
-    "person": "Person",
+    "user": "Person",
     "you": "You",
     "youHint": "Your connections in the channel together: sum of the rates, average ping, highest jitter and loss",
     "column": {
@@ -90,7 +90,7 @@
     "directBlocked": "Your browser blocks direct connections, so you will not hear each other. Usually it is a VPN extension, in Vanadium the setting “WebRTC IP handling policy”. Change that and reload the page.",
     "clockBehind": "Your computer's clock is {{seconds}} seconds behind. Set it to automatic, or connections to people who join later may fail.",
     "clockAhead": "Your computer's clock is {{seconds}} seconds ahead. Set it to automatic, or connections to people who join later may fail.",
-    "newGroup": "New channel",
+    "newChannel": "New channel",
     "deleteTitle": "Delete {{name}}?",
     "deleteMessage": "Everyone in it moves back to the lobby.",
     "deleteConfirm": "Delete"
@@ -211,7 +211,7 @@
     "replaced": "Your microphone is gone. The default microphone is used now.",
     "restored": "Your microphone is back and in use."
   },
-  "lobby": {
+  "entrance": {
     "invitedTitle": "You've been invited",
     "title": "Open a new room",
     "subtitle": "Unheard-of sound. Unheard by anyone else.\nNo accounts. No data harvesting.",

@@ -2,7 +2,7 @@ import data from './releases.json';
 
 /** What a release brought, told for the people who use the app. */
 export type ReleaseNews = {
-  /** The new things in a few words, for the card in the lobby. */
+  /** The new things in a few words, for the card at the entrance. */
   summary: string;
   features: { title: string; text: string }[];
   fixes: string[];
