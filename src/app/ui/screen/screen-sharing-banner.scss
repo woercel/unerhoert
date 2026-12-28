@@ -1,0 +1,32 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 720px;
+  box-sizing: border-box;
+  margin: 0 auto 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--mat-sys-corner-extra-large);
+  background: var(--quote);
+  color: #2a1f00;
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+  }
+
+  div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  strong {
+    display: block;
+    font-weight: 500;
+  }
+
+  button {
+    --mat-button-filled-container-color: #2a1f00;
+    --mat-button-filled-label-text-color: #fff;
+  }
+}

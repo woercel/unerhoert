@@ -1,0 +1,53 @@
+:host {
+  --mat-icon-button-state-layer-size: 52px;
+
+  position: fixed;
+  left: calc((100% - var(--chat-space, 0px)) / 2);
+  bottom: 24px;
+  z-index: 6;
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--mat-sys-corner-full);
+  background: var(--mat-sys-surface-container-highest);
+  box-shadow: var(--mat-sys-level2);
+  transform: translateX(-50%);
+  transition: opacity 150ms;
+}
+
+// The channels below it are what matters while someone is being dragged.
+:host(.aside) {
+  opacity: 0.3;
+}
+
+.chat {
+  position: relative;
+
+  &.on {
+    --mat-icon-button-icon-color: var(--mat-sys-on-secondary-container);
+    background: var(--mat-sys-secondary-container);
+  }
+}
+
+.unread {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  // Material lifts the icon to 1.
+  z-index: 2;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font:
+    500 13px/20px Roboto,
+    sans-serif;
+  text-align: center;
+}
+
+.leave {
+  --mat-icon-button-icon-color: var(--mat-sys-error);
+}

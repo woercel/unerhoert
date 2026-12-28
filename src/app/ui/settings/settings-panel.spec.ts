@@ -1,4 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { AudioEngine } from '../../core/audio/audio-engine';
+import { RoomService } from '../../core/net/room';
+import { RecordingSetupLauncher } from '../recording-setup/recording-setup-launcher';
+import { Feedback } from '../shared/feedback';
 import { SettingsPanel } from './settings-panel';
 
 describe('SettingsPanel', () => {
@@ -13,7 +17,7 @@ describe('SettingsPanel', () => {
       element.querySelectorAll<HTMLButtonElement>('[role="tab"]')[index].click();
       await fixture.whenStable();
     };
-    return { element, text, choose };
+    return { fixture, element, text, choose };
   }
 
   it('opens with input and output', async () => {
@@ -44,5 +48,23 @@ describe('SettingsPanel', () => {
 
     await choose(2);
     expect(panel.scrollTop).toBe(0);
+  });
+
+  it('offers the recording setup again, also once another tab is open', async () => {
+    TestBed.inject(RoomService).status.set('joined');
+    vi.spyOn(TestBed.inject(AudioEngine), 'reopenInput').mockResolvedValue();
+    const offer = vi.spyOn(TestBed.inject(Feedback), 'offer').mockReturnValue(null as never);
+    const setup = vi.spyOn(TestBed.inject(RecordingSetupLauncher), 'open').mockResolvedValue();
+    const { fixture, element, choose } = await open();
+    const closed = vi.fn();
+    fixture.componentInstance.close.subscribe(closed);
+
+    element.querySelector<HTMLElement>('mat-slide-toggle button')!.click();
+    await choose(1);
+    expect(offer).toHaveBeenCalledOnce();
+
+    offer.mock.calls[0][2]?.onAction?.();
+    expect(closed).toHaveBeenCalledOnce();
+    expect(setup).toHaveBeenCalledOnce();
   });
 });

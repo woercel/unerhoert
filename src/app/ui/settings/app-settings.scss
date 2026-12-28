@@ -1,0 +1,28 @@
+.release {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  img {
+    border-radius: var(--mat-sys-corner-medium);
+  }
+
+  div {
+    flex: 1;
+  }
+
+  .hint {
+    margin: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.privacy {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

@@ -2,12 +2,6 @@
   display: contents;
 }
 
-button[matIconButton] {
-  width: 52px;
-  height: 52px;
-  padding: 14px;
-}
-
 .on {
   --mat-icon-button-icon-color: #2a1f00;
   background: var(--quote);

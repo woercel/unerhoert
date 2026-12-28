@@ -1,0 +1,13 @@
+:host {
+  display: contents;
+}
+
+.mute {
+  --mat-icon-button-icon-color: var(--mat-sys-on-primary);
+  background: var(--mat-sys-primary);
+
+  &.off {
+    --mat-icon-button-icon-color: var(--mat-sys-on-error-container);
+    background: var(--mat-sys-error-container);
+  }
+}

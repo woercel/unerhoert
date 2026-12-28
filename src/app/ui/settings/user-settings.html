@@ -1,0 +1,31 @@
+<section>
+  <mat-form-field>
+    <mat-label>{{ 'entrance.name' | translate }}</mat-label>
+    <input matInput [maxlength]="nameMaxLength" [(ngModel)]="settings.name" />
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>{{ 'entrance.quality' | translate }}</mat-label>
+    <mat-select [(ngModel)]="settings.bitrate">
+      @for (option of bitrates; track option.value) {
+        <mat-option [value]="option.value">{{ option.key | translate: option.params }}</mat-option>
+      }
+    </mat-select>
+    @if (joined()) {
+      <mat-hint>{{ 'settings.qualityHint' | translate }}</mat-hint>
+    }
+  </mat-form-field>
+
+  <div class="row">
+    <span class="label">{{ 'self.muteKey' | translate }}</span>
+    <button matButton (click)="hotkey.startCapture()">
+      <kbd>
+        @if (hotkey.capturing()) {
+          {{ 'self.pressKey' | translate }}
+        } @else {
+          {{ hotkey.label() }}
+        }
+      </kbd>
+    </button>
+  </div>
+</section>

@@ -1,0 +1,28 @@
+<app-mute-button />
+@if (screen.supported) {
+  <app-screen-share-button />
+}
+<button
+  #chatButton
+  matIconButton
+  class="chat"
+  [class.on]="chat.open()"
+  (click)="chat.open.set(!chat.open())"
+  [matTooltip]="chatLabel()"
+  [attr.aria-label]="chatLabel()"
+  [attr.aria-expanded]="chat.open()"
+>
+  <mat-icon>chat</mat-icon>
+  @if (chat.unread(); as count) {
+    <span class="unread">{{ count > 99 ? '99+' : count }}</span>
+  }
+</button>
+<button
+  matIconButton
+  class="leave"
+  (click)="room.leave()"
+  [matTooltip]="'self.leave' | translate"
+  [attr.aria-label]="'self.leave' | translate"
+>
+  <mat-icon>call_end</mat-icon>
+</button>

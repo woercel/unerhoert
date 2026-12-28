@@ -4,51 +4,7 @@
   </mat-sidenav>
 
   <mat-sidenav-content (scroll)="onScroll($event)">
-    <header [class.scrolled]="scrolled()">
-      <div class="bar" [class.wide]="screen.watchedPeer()">
-        @if (room.status() === 'joined') {
-          <app-logo [animated]="room.anyoneSpeaking()" />
-          <div class="room">
-            <span class="name">{{ room.invite()?.room }}</span>
-            <span class="meta" [matTooltip]="healthLabel()">
-              <span
-                class="dot"
-                [class]="room.health()"
-                role="img"
-                [attr.aria-label]="healthLabel()"
-              ></span>
-              {{ 'toolbar.people' | translate: { count: peopleCount() } }}
-            </span>
-          </div>
-        }
-        <span class="spacer"></span>
-
-        @if (room.status() === 'joined') {
-          @if (preferences.engineRoom()) {
-            <app-engine-room-pill />
-          }
-          <button
-            matButton="tonal"
-            class="invite"
-            (click)="copyInvite()"
-            [attr.aria-label]="'toolbar.copyInvite' | translate"
-          >
-            <mat-icon>link</mat-icon>
-            <span>{{ 'toolbar.copyInvite' | translate }}</span>
-          </button>
-        }
-
-        <button
-          matIconButton
-          class="settings"
-          (click)="settings.toggle()"
-          [matTooltip]="'toolbar.settings' | translate"
-          [attr.aria-label]="'toolbar.settings' | translate"
-        >
-          <mat-icon>tune</mat-icon>
-        </button>
-      </div>
-    </header>
+    <app-toolbar [scrolled]="scrolled()" (toggleSettings)="settings.toggle()" />
 
     <main [class.wide]="screen.watchedPeer()">
       @if (room.status() === 'joined') {

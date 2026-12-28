@@ -1,0 +1,132 @@
+// Without a box of its own, so that the header can stick to the top of the whole page.
+:host {
+  display: contents;
+}
+
+// Invisible at the top; once the page scrolls under it, it turns to frosted glass with an edge.
+header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  // The bar adapts to its own width, which is less next to the chat.
+  container-type: inline-size;
+  border-bottom: 1px solid transparent;
+  background: var(--mat-sys-surface);
+  transition:
+    background-color 200ms,
+    border-color 200ms;
+
+  &.scrolled {
+    border-bottom-color: var(--mat-sys-outline-variant);
+    background: color-mix(in srgb, var(--mat-sys-surface) 72%, transparent);
+    backdrop-filter: blur(14px) saturate(1.4);
+  }
+}
+
+// Same width as the call below it, so logo and buttons line up with the channels.
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 760px;
+  height: 64px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+// A watched screen gets as much room as there is, within reason.
+.bar.wide {
+  max-width: 1900px;
+  box-sizing: border-box;
+}
+
+app-logo {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.room {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.name {
+  overflow: hidden;
+  font: var(--mat-sys-title-medium);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary);
+
+  &.connecting {
+    background: var(--mat-sys-tertiary);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  &.offline {
+    background: var(--mat-sys-error);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.settings {
+  margin-right: -8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot.connecting {
+    animation: none;
+  }
+}
+
+@container (max-width: 480px) {
+  .invite span {
+    display: none;
+  }
+}
+
+// The pill with the rates needs room as well.
+@container (max-width: 560px) {
+  app-engine-room-pill + .invite span {
+    display: none;
+  }
+}
+
+@container (max-width: 380px) {
+  .bar:has(app-engine-room-pill) {
+    gap: 8px;
+  }
+}
+
+@container (max-width: 350px) {
+  .bar:has(app-engine-room-pill) app-logo {
+    display: none;
+  }
+}

@@ -1,38 +1,31 @@
-import { Clipboard } from '@angular/cdk/clipboard';
 import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
   afterNextRender,
-  computed,
   effect,
   signal,
   inject,
   untracked,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
+import { MatIconRegistry } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { TranslatePipe } from '@ngx-translate/core';
 import { AudioEngine } from './core/audio/audio-engine';
 import { LOBBY } from './core/channels/channel-state';
 import { MuteHotkey } from './core/hotkey/mute-hotkey';
 import { channelName } from './core/i18n/labels';
 import { I18n } from './core/i18n/language';
-import { inviteLink, parseInvite, sameRoom } from './core/invite';
+import { parseInvite, sameRoom } from './core/invite';
 import { RoomService } from './core/net/room';
 import { ScreenShare } from './core/screen/screen-share';
-import { Settings } from './core/settings';
 import { Theme } from './core/theme';
-import { EngineRoomPill } from './ui/engine-room/engine-room-pill';
 import { Entrance } from './ui/entrance/entrance';
 import { RecordingSetupLauncher } from './ui/recording-setup/recording-setup-launcher';
 import { VoiceRoom } from './ui/room/voice-room';
 import { SettingsPanel } from './ui/settings/settings-panel';
 import { Feedback } from './ui/shared/feedback';
-import { Logo } from './ui/shared/logo';
+import { Toolbar } from './ui/toolbar/toolbar';
 
 const SETUP_OFFER_MS = 10_000;
 const MOVE_BACK_MS = 10_000;
@@ -42,18 +35,7 @@ const SPLASH_FADE_MS = 400;
 
 @Component({
   selector: 'app-root',
-  imports: [
-    MatButtonModule,
-    MatIconModule,
-    MatSidenavModule,
-    MatTooltipModule,
-    TranslatePipe,
-    VoiceRoom,
-    Entrance,
-    Logo,
-    SettingsPanel,
-    EngineRoomPill,
-  ],
+  imports: [MatSidenavModule, VoiceRoom, Entrance, SettingsPanel, Toolbar],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,23 +43,10 @@ const SPLASH_FADE_MS = 400;
 export class App {
   protected readonly room = inject(RoomService);
   protected readonly screen = inject(ScreenShare);
-  protected readonly preferences = inject(Settings);
-  private readonly clipboard = inject(Clipboard);
   private readonly feedback = inject(Feedback);
   private readonly i18n = inject(I18n);
 
   protected readonly scrolled = signal(false);
-
-  /** Everyone in the room, us included. */
-  protected readonly peopleCount = computed(() => this.room.roster().length + 1);
-  protected readonly healthLabel = computed(() =>
-    this.i18n.text(`toolbar.health.${this.room.health()}`),
-  );
-
-  protected readonly inviteLink = computed(() => {
-    const invite = this.room.invite();
-    return invite ? inviteLink(invite, location) : '';
-  });
 
   constructor() {
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
@@ -90,11 +59,6 @@ export class App {
     this.tellWhenMicrophoneSwapped();
     this.followPastedLinks();
     this.fadeOutSplash();
-  }
-
-  protected copyInvite(): void {
-    this.clipboard.copy(this.inviteLink());
-    this.feedback.tell('call.copied', undefined, 2000);
   }
 
   protected onScroll(event: Event): void {

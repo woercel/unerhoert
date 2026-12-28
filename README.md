@@ -133,13 +133,14 @@ src/app/core/
   i18n/           language selection
   release/        what each release brought, which build is running
 src/app/ui/
+  toolbar/        the bar at the top
   entrance/       the page before joining
   room/           the page in a room, which puts the parts below together
   channels/       channels, the people in them and moving them around
   chat/           writing and reading messages
   screen/         sharing a screen and watching one
   engine-room/    rates, ping and loss for the curious
-  settings/       the settings panel
+  settings/       the settings panel, one part for each tab
   recording-setup/ measuring the microphone and setting it up
   news/           what a release brought
   shared/         used in several places: logo, level meter, messages and questions
