@@ -110,6 +110,8 @@ The app then runs at http://localhost:4200.
 | `npm start`       | Development server with live reload |
 | `npm test`        | Unit tests (Vitest) in watch mode   |
 | `npm run test:ci` | Unit tests, run once                |
+| `npm run e2e`     | Tests in a real browser, see below  |
+| `npm run e2e:ui`  | The same, to watch step by step     |
 | `npm run build`   | Production build in `dist/`         |
 | `npm run format`  | Format the source with Prettier     |
 | `npm run release` | Make a release, see below           |
@@ -148,10 +150,27 @@ src/i18n/         translations, part of the build
 public/worklets/  voice threshold as an AudioWorklet
 public/beasts/    the beast of each release
 tools/            making a release, noting the commit in a build
+e2e/              tests in a real browser
 deploy/           privacy policy, only part of the build for unerhört.app
 ```
 
 In the code a user is anyone in the room, including yourself. A peer is always someone else.
+
+### Tests in the browser
+
+The unit tests check each part on its own. The tests in `e2e/` check that the parts work together:
+several people, each with a Chrome of their own, meet in a room and really talk to each other. They
+use [Playwright](https://playwright.dev/), which needs its own Chrome once:
+
+```bash
+npx playwright install chromium
+npm run e2e
+```
+
+The server of `npm start` is used if it is running, otherwise the tests start one. They do not need
+the internet: a small Nostr relay in the tests takes the place of the public ones, and the microphone
+is one that beeps. When a test fails, `npx playwright show-trace` with the file it names shows every
+step that led there.
 
 ### Translations
 
