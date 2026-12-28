@@ -61,7 +61,10 @@ describe('relay sockets', () => {
     installRelaySocketPatches();
   });
   beforeEach(() => (sent.length = 0));
-  afterEach(() => enterSignalling());
+  afterEach(() => {
+    enterSignalling();
+    vi.useRealTimers();
+  });
   afterAll(() => vi.unstubAllGlobals());
 
   it('do not bring back an offer from before a peer left', () => {
@@ -89,7 +92,6 @@ describe('relay sockets', () => {
     vi.advanceTimersByTime(5000);
     receive(offer('c', 'c2'));
     expect(received).toContain(offer('c', 'c2'));
-    vi.useRealTimers();
   });
 
   it('connect us to nobody while we leave, but still unsubscribe', () => {
