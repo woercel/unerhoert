@@ -180,8 +180,10 @@ files differ in keys or placeholders.
 
 ### Deployment
 
-Every push to `main` runs the tests and the build, then deploys to GitHub Pages. Pull requests are
-tested and built but not deployed. See [`ci.yml`](.github/workflows/ci.yml).
+Every push to `main` runs the tests, those in the browser included, and the build, then deploys to
+GitHub Pages. Pull requests are tested and built but not deployed. See
+[`ci.yml`](.github/workflows/ci.yml). When a test in the browser fails, the run has a
+`playwright-report` to download.
 
 The privacy policy is two static pages in `deploy/`, one in German and one in English. They name who
 runs unerhört.app, so only the `live` build configuration adds them and the links to them, and
