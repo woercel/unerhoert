@@ -152,6 +152,8 @@ export class App {
           confirm: 'switchRoom.confirm',
         };
         asking = true;
+        // Material closes its dialogs on a hash change, so ours has to open after this one.
+        await new Promise((resolve) => setTimeout(resolve));
         moving = await this.feedback.confirm(question, { name: link.room });
         asking = false;
       }
