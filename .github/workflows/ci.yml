@@ -87,7 +87,8 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      # GitHub itself would write the address as xn--unerhrt-e1a.app.
+      url: ${{ github.repository == 'woercel/unerhoert' && 'https://unerhört.app/' || steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
