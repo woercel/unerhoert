@@ -10,26 +10,51 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+
+# Tests and build run at the same time; only if all of them succeed, the build goes live.
 jobs:
-  build:
+  unit-tests:
+    name: Unit tests
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - name: Run the unit tests
+        run: npm run test:ci
+
+  e2e-tests:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the browser tests
+        run: npm run e2e
+
+      # Shows every step of a failed test.
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
     steps:
       # The build tells how many commits it is ahead of the last release.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
-      - run: npm ci
-
-      - name: Test
-        run: npm run test:ci
+      - uses: ./.github/actions/setup
 
       # The privacy policy names who runs unerhört.app, so copies of the repo build without it.
       - name: Build
@@ -46,39 +71,15 @@ jobs:
       - name: Note the commit
         run: node tools/build-info.mjs dist/unerhoert/browser/index.html
 
-      - uses: actions/upload-pages-artifact@v5
+      - name: Keep the build for the deployment
         if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist/unerhoert/browser
 
-  e2e:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
-      - run: npm ci
-
-      - run: npx playwright install --with-deps chromium
-
-      - name: Test in the browser
-        run: npm run e2e
-
-      # Shows every step of a failed test.
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-report
-          path: playwright-report
-
   deploy:
-    needs: [build, e2e]
+    name: Deploy
+    needs: [unit-tests, e2e-tests, build]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -88,5 +89,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v5
