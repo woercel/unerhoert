@@ -8,8 +8,10 @@ import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify, styleText } from 'node:util';
 import { BEASTS, drawBeast } from './beasts.mjs';
+import { showBeasts } from './readme.mjs';
 
 const RELEASES = 'src/app/core/release/releases.json';
+const README = 'README.md';
 const DRAFT = 'release-draft.json';
 const STEPS = ['patch', 'minor', 'major'];
 const TODO = 'TODO';
@@ -62,7 +64,7 @@ async function release() {
   done('Neuigkeiten auf Deutsch und Englisch');
 
   const picture = `public/beasts/${version}.svg`;
-  const changed = [RELEASES, 'package.json', 'package-lock.json'];
+  const changed = [RELEASES, README, 'package.json', 'package-lock.json'];
   // Without a listener Ctrl+C would end this process before it can clean up.
   let interrupted = false;
   const interrupt = () => (interrupted = true);
@@ -84,6 +86,7 @@ async function release() {
     };
     writeFileSync(picture, drawBeast(beast, plasters));
     writeJson(RELEASES, [entry, ...releases]);
+    writeFileSync(README, showBeasts(readFileSync(README, 'utf8'), [entry, ...releases]));
     await run(`npx prettier --write ${RELEASES}`);
     await run(`npm version ${version} --no-git-tag-version`);
     done('package.json und package-lock.json');
@@ -96,7 +99,7 @@ async function release() {
     git('reset', '--quiet');
     git('checkout', '--', ...changed);
     rmSync(picture, { force: true });
-    console.error(error.stdout ?? '', error.stderr ?? '');
+    console.error(error.stdout ?? error.message, error.stderr ?? '');
     throw new Stop('Abgebrochen, alles ist wieder wie vorher. Der Entwurf bleibt liegen.');
   } finally {
     process.off('SIGINT', interrupt);
