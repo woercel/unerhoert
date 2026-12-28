@@ -22,7 +22,14 @@ import { Settings } from '../settings';
 import { AudioRouter, Routing } from './audio-router';
 import { NetworkCheck } from './network-check';
 import { Peer, Peers } from './peers';
-import { formatRelayStatus, installRelaySocketPatches, takeRelayStatus } from './relay-sockets';
+import {
+  enterSignalling,
+  expireOffers,
+  formatRelayStatus,
+  installRelaySocketPatches,
+  leaveSignalling,
+  takeRelayStatus,
+} from './relay-sockets';
 import { PeerInfo, RoomMessages, openMessages, readInfo } from './room-messages';
 import { rosterFor } from './roster';
 import { RoomStats } from './stats/room-stats';
@@ -185,6 +192,7 @@ export class RoomService {
       const stream = await this.audio.start(testTone);
       const { joinRoom, selfId } = await loadChunk(STRATEGIES[invite.via]);
       log('room', `own peer id ${shortId(selfId)}`);
+      enterSignalling();
       const room = joinRoom({ appId: APP_ID, password: invite.password }, invite.room, {
         onJoinError: ({ peerId, error }) => {
           log('trystero', `${shortId(peerId)}: ${error}`);
@@ -238,6 +246,7 @@ export class RoomService {
   async leave(): Promise<void> {
     log('room', 'leaving');
     this.leaving = true;
+    leaveSignalling();
     forgetRoom();
     this.audio.playCue('leave');
     await this.sayGoodbye();
@@ -414,6 +423,7 @@ export class RoomService {
   }
 
   private peerLeft(peerId: string): void {
+    expireOffers(peerId);
     const gone = this.peers.disconnect(peerId);
     if (gone && this.channels.isCurrent(gone.channel)) this.audio.playCue('leave');
   }
