@@ -144,8 +144,8 @@ src/app/ui/
   recording-setup/ measuring the microphone and setting it up
   news/           what a release brought
   shared/         used in several places: logo, level meter, messages and questions
+src/i18n/         translations, part of the build
 public/worklets/  voice threshold as an AudioWorklet
-public/i18n/      translations
 public/beasts/    the beast of each release
 tools/            making a release, noting the commit in a build
 deploy/           privacy policy, only part of the build for unerhört.app
@@ -155,7 +155,7 @@ In the code a user is anyone in the room, including yourself. A peer is always s
 
 ### Translations
 
-Texts are in `public/i18n/en.json` and `public/i18n/de.json`. Templates use the `translate` pipe
+Texts are in `src/i18n/en.json` and `src/i18n/de.json`. Templates use the `translate` pipe
 from [ngx-translate](https://ngx-translate.org/), code uses `I18n.text()`. A test fails if the two
 files differ in keys or placeholders.
 

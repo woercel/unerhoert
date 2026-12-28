@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AudioEngine } from '../../core/audio/audio-engine';
+import { I18n } from '../../core/i18n/language';
+import { ChunkLoadError } from '../../core/load-chunk';
 import { RoomService } from '../../core/net/room';
 import { RecordingSetupLauncher } from '../recording-setup/recording-setup-launcher';
 import { Feedback } from '../shared/feedback';
@@ -48,6 +50,21 @@ describe('SettingsPanel', () => {
 
     await choose(2);
     expect(panel.scrollTop).toBe(0);
+  });
+
+  it('offers to reload if a language is gone since a new version is out', async () => {
+    vi.spyOn(TestBed.inject(I18n), 'switch').mockRejectedValue(new ChunkLoadError());
+    const offer = vi.spyOn(TestBed.inject(Feedback), 'offer').mockReturnValue(null as never);
+    const { fixture, element, choose } = await open();
+    await choose(2);
+
+    element.querySelector<HTMLElement>('mat-button-toggle[lang="de"] button')!.click();
+    await fixture.whenStable();
+    expect(offer).toHaveBeenCalledExactlyOnceWith(
+      'outdated.message',
+      'outdated.reload',
+      expect.anything(),
+    );
   });
 
   it('offers the recording setup again, also once another tab is open', async () => {

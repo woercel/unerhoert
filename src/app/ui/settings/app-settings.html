@@ -4,7 +4,7 @@
     <mat-button-toggle-group
       hideSingleSelectionIndicator
       [ngModel]="i18n.language()"
-      (ngModelChange)="i18n.switch($event)"
+      (ngModelChange)="switchLanguage($event)"
     >
       @for (option of languages; track option.value) {
         <mat-button-toggle

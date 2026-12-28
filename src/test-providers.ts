@@ -4,8 +4,8 @@ import {
   TranslateLoader,
 } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import de from '../public/i18n/de.json';
-import en from '../public/i18n/en.json';
+import de from './i18n/de.json';
+import en from './i18n/en.json';
 
 const TRANSLATIONS = { de, en };
 

@@ -9,6 +9,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { HAS_PRIVACY_PAGES } from '../../core/deployment';
 import { flushLog, formatLog } from '../../core/diagnostics/log';
 import { I18n, Language } from '../../core/i18n/language';
+import { ChunkLoadError } from '../../core/load-chunk';
 import { NetworkCheck } from '../../core/net/network-check';
 import { Peers } from '../../core/net/peers';
 import { formatRelayStatus, takeRelayStatus } from '../../core/net/relay-sockets';
@@ -58,6 +59,17 @@ export class AppSettings {
   protected readonly version = shortVersion(CURRENT_RELEASE);
   protected readonly picture = beastPicture(CURRENT_RELEASE);
   protected readonly hasPrivacyPages = HAS_PRIVACY_PAGES;
+
+  protected async switchLanguage(language: Language): Promise<void> {
+    try {
+      await this.i18n.switch(language);
+    } catch (error) {
+      if (!(error instanceof ChunkLoadError)) throw error;
+      this.feedback.offer('outdated.message', 'outdated.reload', {
+        onAction: () => location.reload(),
+      });
+    }
+  }
 
   protected copyLog(): void {
     navigator.clipboard.writeText(this.logText()).then(
