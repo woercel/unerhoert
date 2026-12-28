@@ -1,9 +1,31 @@
-# Unerhört
+<p align="center">
+  <img src="docs/readme/banner.svg" alt="Unerhört" width="100%">
+</p>
 
-Voice chat that runs directly between browsers: no accounts, no installation, no voice server.
-You open a room, share the link and talk, in stereo with up to 510 kbit/s.
+<p align="center">
+  Voice chat that runs directly between browsers: no accounts, no installation, no voice server.<br>
+  You open a room, share the link and talk, in stereo with up to 510 kbit/s.
+</p>
 
-**[Open the app](https://unerhört.app/)**
+<p align="center">
+  <a href="https://unerhört.app/"><img src="docs/readme/open.svg" alt="Open the app" height="52"></a>
+</p>
+
+<p align="center">
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="#the-beasts">The beasts</a> ·
+  <a href="#development">Development</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/room-dark.png">
+    <img src="docs/readme/room-light.png" alt="A room with six people: one shares a game, next to it the channels and the chat" width="100%">
+  </picture>
+</p>
 
 ## Getting started
 
@@ -11,12 +33,13 @@ You open a room, share the link and talk, in stereo with up to 510 kbit/s.
 2. Allow access to the microphone.
 3. Send the invite link to the others with **Copy link**. They only have to open it and join.
 
-On your first visit the lobby offers a short recording setup that adjusts the microphone for you.
-It is worth the minute.
+> [!TIP]
+> On your first visit the lobby offers a short recording setup that adjusts the microphone for you.
+> It is worth the minute.
 
 ## Features
 
-**Sound**
+### 🎧 Sound
 
 - Send quality from 64 to 510 kbit/s, 128 by default
 - Headphone mode without the browser's echo cancellation, noise suppression and automatic gain.
@@ -26,7 +49,7 @@ It is worth the minute.
   volume and voice threshold. You can also ask others in the room to run it.
 - Master volume and a separate volume for each person
 
-**Screen sharing**
+### 🖥️ Screen sharing
 
 - Share a screen, a window or a browser tab with your channel, in 720p or 1080p at 30 fps
 - The picture keeps its proportions: an ultrawide screen arrives as an ultrawide picture
@@ -35,7 +58,14 @@ It is worth the minute.
   you see.
 - Phones can watch. Browsers on Android cannot share.
 
-**Rooms**
+### 🚪 Rooms
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/channels-dark.png">
+    <img src="docs/readme/channels-light.png" alt="The lobby with four people, a second channel and the chat" width="720">
+  </picture>
+</p>
 
 - A lobby and any number of channels. You only hear the people in your own channel.
 - A text chat in each channel, for links and for those who cannot talk. It reaches whoever is in the
@@ -47,7 +77,14 @@ It is worth the minute.
 - A reload takes you back to the same room and channel, muted if you were muted before
 - Mute key of your choice (default <kbd>M</kbd>), which works while the tab has the focus
 
-**When something goes wrong**
+### 🔧 When something goes wrong
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/engine-room-dark.png">
+    <img src="docs/readme/engine-room-light.png" alt="The engine room: rates as a waveform, ping, jitter and loss for each person" width="720">
+  </picture>
+</p>
 
 - Bitrate, latency, packet loss and connection type for each person
 - The engine room for the curious, switched on in the settings: the current rates in the header, the
@@ -55,9 +92,15 @@ It is worth the minute.
 - Notices when the microphone is lost, a VPN extension blocks connections or the clock is wrong
 - A connection log you can copy or save
 
+### 🌍 Languages and themes
+
 The app is available in English and German, with a light and a dark theme.
 
 ## How it works
+
+<p align="center">
+  <img src="docs/readme/how-it-works.svg" alt="First the browsers find each other through a public relay, then they talk directly" width="100%">
+</p>
 
 The app itself is a static page. To find each other, browsers use public infrastructure through
 [Trystero](https://github.com/dmotz/trystero): Nostr relays by default, or BitTorrent trackers or
@@ -66,13 +109,17 @@ room is connected to everyone else, and the audio takes the direct path.
 
 This has consequences worth knowing:
 
-- **The link is the key.** It contains the room name, password and connection method. Anyone who
-  has it can join. All of that is in the part after the `#`, which browsers do not send to the web
-  server.
+> [!IMPORTANT]
+> **The link is the key.** It contains the room name, password and connection method. Anyone who
+> has it can join. All of that is in the part after the `#`, which browsers do not send to the web
+> server.
+
+> [!WARNING]
+> **The others can see your IP address**, because you are connected to them directly.
+
 - **Audio, shared screens and texts are encrypted** between the browsers, as always with WebRTC.
   The connection details that pass through the relays are encrypted with a key derived from the
   room and its password.
-- **The others can see your IP address**, because you are connected to them directly.
 - **Upload grows with the channel.** Each listener gets their own copy: at 128 kbit/s and four
   listeners, that is about 0.5 Mbit/s. A shared screen is only sent to those who watch it, but takes
   far more: up to 2.5 Mbit/s for each viewer in 720p and 6 Mbit/s in 1080p, up to twice that for
@@ -94,6 +141,35 @@ This has consequences worth knowing:
 If none of this helps, the connection log in the settings shows what happened. It contains names
 and connection details, but no room links.
 
+## The beasts
+
+Every release with new features gets a beast, one with nothing but fixes puts a plaster on the last
+one. The app shows the news once to everyone who comes back.
+
+<!-- beasts -->
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="public/beasts/1.0.0.svg" alt="" width="190"><br>
+      <b>Alphabestie</b><br>
+      <a href="https://github.com/woercel/unerhoert/releases/tag/v1.0.0">1.0.0</a>
+    </td>
+    <td align="center">
+      <img src="public/beasts/1.1.0.svg" alt="" width="190"><br>
+      <b>Brüllaffe</b><br>
+      <a href="https://github.com/woercel/unerhoert/releases/tag/v1.1.0">1.1.0</a>
+    </td>
+    <td align="center">
+      <img src="public/beasts/1.2.1.svg" alt="" width="190"><br>
+      <b>Clubkater</b><br>
+      <a href="https://github.com/woercel/unerhoert/releases/tag/v1.2.1">1.2.1</a>
+    </td>
+  </tr>
+</table>
+
+<!-- /beasts -->
+
 ## Development
 
 You need Node.js 22.22.3+, 24.15+ or 26+. The app is built with Angular and Angular Material.
@@ -105,22 +181,24 @@ npm start
 
 The app then runs at http://localhost:4200.
 
-| Command                 | Purpose                                      |
-| ----------------------- | -------------------------------------------- |
-| `npm start`             | Development server with live reload          |
-| `npm test`              | Unit tests (Vitest) in watch mode            |
-| `npm run test:ci`       | Unit tests, run once                         |
-| `npm run test:coverage` | The same, and what they cover in `coverage/` |
-| `npm run e2e`           | Tests in a real browser, see below           |
-| `npm run e2e:ui`        | The same, to watch step by step              |
-| `npm run build`         | Production build in `dist/`                  |
-| `npm run format`        | Format the source with Prettier              |
-| `npm run release`       | Make a release, see below                    |
+| Command                 | Purpose                                           |
+| ----------------------- | ------------------------------------------------- |
+| `npm start`             | Development server with live reload               |
+| `npm test`              | Unit tests (Vitest) in watch mode                 |
+| `npm run test:ci`       | Unit tests, run once                              |
+| `npm run test:coverage` | The same, and what they cover in `coverage/`      |
+| `npm run e2e`           | Tests in a real browser, see below                |
+| `npm run e2e:ui`        | The same, to watch step by step                   |
+| `npm run build`         | Production build in `dist/`                       |
+| `npm run format`        | Format the source with Prettier                   |
+| `npm run pictures`      | Take the pictures of the app in this README again |
+| `npm run release`       | Make a release, see below                         |
 
 To try a call on your own, open the invite link in a second tab and append `&tone=1` before joining.
 That tab then sends a stereo test tone instead of the microphone.
 
-### Structure
+<details>
+<summary><b>🗂️ Structure</b></summary>
 
 ```
 src/app/core/
@@ -150,14 +228,18 @@ src/app/ui/
 src/i18n/         translations, part of the build
 public/worklets/  voice threshold as an AudioWorklet
 public/beasts/    the beast of each release
-tools/            making a release, noting the commit in a build
+docs/readme/      pictures in this README
+tools/            making a release, noting the commit in a build, taking the pictures for the README
 e2e/              tests in a real browser
 deploy/           privacy policy, only part of the build for unerhört.app
 ```
 
 In the code a user is anyone in the room, including yourself. A peer is always someone else.
 
-### Tests in the browser
+</details>
+
+<details>
+<summary><b>🎭 Tests in the browser</b></summary>
 
 The unit tests check each part on its own. The tests in `e2e/` check that the parts work together:
 several people, each with a Chrome of their own, meet in a room and really talk to each other. They
@@ -173,13 +255,19 @@ the internet: a small Nostr relay in the tests takes the place of the public one
 is one that beeps. When a test fails, `npx playwright show-trace` with the file it names shows every
 step that led there.
 
-### Translations
+</details>
+
+<details>
+<summary><b>🌍 Translations</b></summary>
 
 Texts are in `src/i18n/en.json` and `src/i18n/de.json`. Templates use the `translate` pipe
 from [ngx-translate](https://ngx-translate.org/), code uses `I18n.text()`. A test fails if the two
 files differ in keys or placeholders.
 
-### Deployment
+</details>
+
+<details>
+<summary><b>🚀 Deployment</b></summary>
 
 On every push to `main`, the unit tests, the tests in the browser and the build run side by side.
 Only if all three succeed, the build is deployed to GitHub Pages. Pull requests are tested and built
@@ -192,10 +280,10 @@ runs unerhört.app, so only the `live` build configuration adds them and the lin
 pages when the app starts to contact another service or to store something new. To see them locally,
 run `npm start -- --configuration live`.
 
-### Releases
+</details>
 
-Every release with new features gets a beast, one with nothing but fixes puts a plaster on the last
-one. The app shows the news once to everyone who comes back.
+<details>
+<summary><b>🐾 Releases</b></summary>
 
 ```bash
 npm run release
@@ -203,8 +291,8 @@ npm run release
 
 The command works out the next version from the commits since the last tag: `fix:` makes it 1.1.1,
 `feat:` 1.2.0 and `feat!:` or `BREAKING CHANGE:` 2.0.0. It opens a draft of the news in the editor, in
-German and English, and waits until you close it. Then it raises the version, draws the beast, runs
-the tests and the build, commits and tags. It asks before it pushes. The tag makes
+German and English, and waits until you close it. Then it raises the version, draws the beast, adds it
+to this README, runs the tests and the build, commits and tags. It asks before it pushes. The tag makes
 [`release.yml`](.github/workflows/release.yml) publish the release on GitHub.
 
 - `npm run release -- minor` sets the step yourself: `patch`, `minor` or `major`.
@@ -213,6 +301,8 @@ the tests and the build, commits and tags. It asks before it pushes. The tag mak
 - The editor is `VISUAL` or `EDITOR`, then the one of Git, then VS Code.
 - The beasts are in [`tools/release/beasts.mjs`](tools/release/beasts.mjs). When they run out, put
   together a new one from the parts there.
+
+</details>
 
 ## License
 
